@@ -1,0 +1,18 @@
+# Decisões pendentes — preencher antes de codificar dependências
+
+| ID | Assunto | Opções / o que definir | Impacto | Responsável | Estado |
+|---|---|---|---|---|---|
+| DP-01 | Projeto existente? | Repositório vazio, projeto inicial ou código em produção | Arquitetura/migração | Solicitante | PENDENTE |
+| DP-02 | Hospedagem | Cloud Run, outra PaaS, VPS etc.; orçamento e operação | Deploy | Solicitante | PENDENTE |
+| DP-03 | Perfis e aprovadores | Quem administra, quem lança, quem aprova e quem vê relatórios | Segurança | Diretoria | PENDENTE |
+| DP-04 | Categorias e mensalidades | Atleta, sócio, convidado, isenção, valores e vigências | Financeiro | Tesouraria | PENDENTE |
+| DP-05 | Prestação de contas | Toda comunidade, só logados, só associados ativos, escopo público | Privacidade | Diretoria | PENDENTE |
+| DP-06 | Caixa/bancos | Quantas contas? saldo inicial? responsável pela conferência? | Financeiro | Tesouraria | PENDENTE |
+| DP-07 | Cobrança | Apenas registro manual ou PSP PIX autorizado futuro? | Integração | Diretoria | PENDENTE |
+| DP-08 | WhatsApp | Manual inicial, número oficial, consentimento, API futura | Comunicação | Diretoria | PENDENTE |
+| DP-09 | Regras esportivas | Disciplina, convocação, confirmação, regulamento | Esportivo | Diretoria | PENDENTE |
+| DP-10 | Exibição de pessoas | Fotos e dados públicos, menores, consentimentos | LGPD | Diretoria | PENDENTE |
+| DP-11 | Identidade visual | Tokens sugeridos aprovados? tipo de tema? | Design | Solicitante | PENDENTE |
+| DP-12 | Operação | RPO/RTO, suporte, backup, domínio, orçamento | Operação | Solicitante | PENDENTE |
+
+Decisões pendentes não autorizam o agente a inventar valores. Ele pode implementar interfaces com parâmetros configuráveis e dados fictícios isolados quando a sprint permitir.
