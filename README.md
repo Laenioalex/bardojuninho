@@ -36,6 +36,16 @@ A Hostinger é o destino futuro de hospedagem. A escolha do plano e a configura�
 
 Consulte o [ADR de identidade](docs/adr/0002-identidade-e-acesso.md).
 
+## Cadastros internos em desenvolvimento
+
+Após a migração de identidade, aplique `db/migrations/0002-cadastros.sql` no mesmo PostgreSQL local de desenvolvimento. Um administrador com MFA encontra os cadastros em `/admin/cadastros`. Vincule uma pessoa a uma conta de usuário comum para que ela veja seus dados em `/conta`.
+
+Crie as categorias de vínculo conforme a necessidade do clube. A data de encerramento é o primeiro dia fora do vínculo anterior. As mudanças preservam os períodos já registrados.
+
+Para executar `npm run test:registry`, use um PostgreSQL descartável em loopback com banco vazio `bar_juninho_registry_test`. O teste aplica as duas migrações e cria registros fictícios.
+
+Consulte o [ADR de cadastros](docs/adr/0003-cadastros-estruturais.md).
+
 ## Conteúdo
 - `AGENTS.md`: regras invariantes e segurança do agente.
 - `PROMPT-INICIAL-CODEX.md`: instrução inicial de auditoria, sem escrita.

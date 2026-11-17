@@ -2,11 +2,14 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { currentAccount } from "../../lib/access";
+import { ownRegistry } from "../../lib/registry";
 import { IdentityForm } from "../identity-forms";
 
 export default async function AccountPage() {
-  const account = await currentAccount(await headers());
+  const requestHeaders = await headers();
+  const account = await currentAccount(requestHeaders);
   if (!account) redirect("/entrar");
+  const registry = await ownRegistry(requestHeaders);
 
   return (
     <main className="container identity-page">
@@ -14,6 +17,20 @@ export default async function AccountPage() {
       <h1>Minha conta</h1>
       <p>{account.name}</p>
       <p>{account.email}</p>
+      {registry && (
+        <section>
+          <h2>Meu cadastro no clube</h2>
+          <p>{registry.person.name}</p>
+          {registry.person.sporting_name && <p>Nome esportivo: {registry.person.sporting_name}</p>}
+          {registry.person.position && <p>Posição: {registry.person.position}</p>}
+          {registry.person.shirt_number !== null && <p>Número da camisa: {registry.person.shirt_number}</p>}
+          {registry.memberships.length > 0 && (
+            <ul>{registry.memberships.map((item) => (
+              <li key={item.id}>{item.label} · início {item.starts_on.split("-").reverse().join("/")} · {item.ends_on ? `encerramento ${item.ends_on.split("-").reverse().join("/")}` : "sem data de encerramento"}</li>
+            ))}</ul>
+          )}
+        </section>
+      )}
       {account.club_role === "admin" && !account.enrolled && (
         <section>
           <h2>Autenticação em dois fatores</h2>
@@ -22,7 +39,12 @@ export default async function AccountPage() {
         </section>
       )}
       {account.club_role === "admin" && account.enrolled && (
-        account.verified ? <p><Link href="/admin/contas">Administrar contas</Link></p>
+        account.verified ? (
+          <>
+            <p><Link href="/admin/contas">Administrar contas</Link></p>
+            <p><Link href="/admin/cadastros">Gerenciar cadastros do clube</Link></p>
+          </>
+        )
           : <p>Entre novamente com seu segundo fator para administrar contas.</p>
       )}
       <IdentityForm mode="sign-out" />
