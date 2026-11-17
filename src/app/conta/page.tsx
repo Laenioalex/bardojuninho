@@ -19,6 +19,7 @@ export default async function AccountPage() {
       <h1>Minha conta</h1>
       <p>{account.name}</p>
       <p>{account.email}</p>
+      <p><Link href="/prestacoes">Prestações publicadas para minha conta</Link></p>
       {registry && (
         <section>
           <h2>Meu cadastro no clube</h2>

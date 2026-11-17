@@ -155,6 +155,19 @@ h1 {
 .ranking-table { overflow-x: auto; }
 .ranking-table table { width: 100%; border-collapse: collapse; }
 .ranking-table th, .ranking-table td { padding: 0.65rem; border-bottom: 1px solid var(--line); text-align: start; }
+.statement-checksum { overflow-wrap: anywhere; margin-block: 1rem; font-size: 0.85rem; }
+
+@media print {
+  :root { color-scheme: light; --text: #111; --muted: #333; --background: #fff; --surface: #fff; --line: #bbb; }
+  .print-control { display: none; }
+  .identity-page { width: 100%; padding: 0; }
+  .ranking-table { overflow: visible; }
+  .ranking-table table { font-size: 8pt; table-layout: fixed; }
+  .ranking-table th, .ranking-table td { padding: 4pt; overflow-wrap: anywhere; }
+  .ranking-table tr { break-inside: avoid; }
+  .ranking-table thead { display: table-header-group; }
+  @page { size: A4 landscape; margin: 15mm; }
+}
 
 .identity-page {
   padding-block: 2rem 4rem;

@@ -37,6 +37,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
       <Link href="/conta">Minha conta</Link>
       <h1>Financeiro</h1>
       <p><Link href="/financeiro/mensalidades">Mensalidades e conferências</Link></p>
+      <p><Link href="/financeiro/prestacoes">Preparar e aprovar prestação de contas</Link></p>
       {salvo === "1" && <p role="status">Operação registrada.</p>}
       {erro === "1" && <p role="alert">Operação recusada. Confira os valores, as permissões e o saldo pendente.</p>}
       <h2>Saldos de caixa</h2>

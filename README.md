@@ -76,6 +76,14 @@ A conferência registra o saldo observado e a diferença para o saldo acumulado 
 
 Para `npm run test:monthly`, use um PostgreSQL descartável em loopback com banco vazio `bar_juninho_monthly_test`.
 
+## Prestação de contas
+
+Aplique `db/migrations/0007-prestacoes.sql` após as migrações anteriores. Em `/financeiro/prestacoes`, a tesouraria prepara um período em base de caixa e escolhe os destinatários entre contas com vínculo vigente. Uma pessoa com permissão de aprovação, distinta de quem preparou, revisa e aprova a versão e depois confirma sua publicação.
+
+Os destinatários consultam `/prestacoes` com a própria sessão e usam o botão de impressão para salvar em PDF. Nomes das contas e observações internas ficam restritos aos operadores financeiros. Alteração dos lançamentos antes da publicação exige uma nova versão. Retificações preservam as versões históricas.
+
+Para `npm run test:statements`, use PostgreSQL descartável em loopback com banco vazio `bar_juninho_statements_test`. O teste aplica as migrações necessárias e usa contas fictícias.
+
 ## Conteúdo
 - `AGENTS.md`: regras invariantes e segurança do agente.
 - `PROMPT-INICIAL-CODEX.md`: instrução inicial de auditoria, sem escrita.
