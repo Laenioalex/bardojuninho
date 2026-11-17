@@ -4,7 +4,7 @@
 |---|---|---|---|---|---|
 | DP-01 | Projeto existente? | Repositório vazio, projeto inicial ou código em produção | Arquitetura/migração | Solicitante | PENDENTE |
 | DP-02 | Hospedagem | Cloud Run, outra PaaS, VPS etc.; orçamento e operação | Deploy | Solicitante | PENDENTE |
-| DP-03 | Perfis e aprovadores | Quem administra, quem lança, quem aprova e quem vê relatórios | Segurança | Diretoria | PENDENTE |
+| DP-03 | Perfis e aprovadores | Sprint 02 aprovada para administrador técnico e usuário comum. Definir na sprint correspondente quem lança, aprova e vê relatórios. | Segurança | Diretoria | PARCIAL |
 | DP-04 | Categorias e mensalidades | Atleta, sócio, convidado, isenção, valores e vigências | Financeiro | Tesouraria | PENDENTE |
 | DP-05 | Prestação de contas | Toda comunidade, só logados, só associados ativos, escopo público | Privacidade | Diretoria | PENDENTE |
 | DP-06 | Caixa/bancos | Quantas contas? saldo inicial? responsável pela conferência? | Financeiro | Tesouraria | PENDENTE |

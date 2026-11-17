@@ -25,6 +25,17 @@ Abra o endereço local informado pelo Next.js. Antes de revisar uma mudança, ex
 
 A Hostinger é o destino futuro de hospedagem. A escolha do plano e a configuração de publicação serão definidas antes da homologação. Consulte o [ADR da fundação](docs/adr/0001-stack-fundacao.md).
 
+## Identidade em desenvolvimento
+
+- Aplique `db/migrations/0001-identidade.sql` uma vez em um PostgreSQL local vazio e dedicado ao projeto.
+- Defina `DATABASE_URL` para esse banco em loopback, `BETTER_AUTH_URL` para a URL local do app e `BETTER_AUTH_SECRET` com um segredo aleatório de pelo menos 32 caracteres. Mantenha valores fora do Git. Ao executar o comando administrativo, exporte essas variáveis na sessão local.
+- Execute `npm run dev -- --hostname 127.0.0.1`. A página de entrada fica em `/entrar`.
+- Em ambiente isolado, execute `npm run identity:first-admin -- <email>` para gerar o primeiro convite. Use o código em `/convite` e configure o aplicativo autenticador em `/conta`. Trate o código de convite e os códigos de recuperação do autenticador como credenciais.
+- Para simular a entrega de recuperação, use uma conta fictícia e consulte o código na tabela local `identity_local_mail` por destinatário. O código expira após 15 minutos. A entrega externa requer aprovação e configuração antes da publicação.
+- Para rodar `npm run test:identity`, use um PostgreSQL descartável em loopback com banco vazio `bar_juninho_identity_test`. O teste aplica a migração e cria os próprios registros fictícios.
+
+Consulte o [ADR de identidade](docs/adr/0002-identidade-e-acesso.md).
+
 ## Conteúdo
 - `AGENTS.md`: regras invariantes e segurança do agente.
 - `PROMPT-INICIAL-CODEX.md`: instrução inicial de auditoria, sem escrita.

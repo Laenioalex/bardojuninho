@@ -12,6 +12,7 @@ export default function Home() {
           <nav aria-label="Navegação principal">
             <a href="#agenda">Agenda</a>
             <a href="#resultados">Resultados</a>
+            <Link href="/entrar">Entrar</Link>
           </nav>
         </div>
       </header>
