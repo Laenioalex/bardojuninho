@@ -19,6 +19,7 @@ export default async function AccountPage() {
       <h1>Minha conta</h1>
       <p>{account.name}</p>
       <p>{account.email}</p>
+      <p><Link href="/comunicados">Meus comunicados e preferências</Link></p>
       <p><Link href="/prestacoes">Prestações publicadas para minha conta</Link></p>
       {registry && (
         <section>
@@ -53,6 +54,7 @@ export default async function AccountPage() {
             <p><Link href="/admin/cadastros">Gerenciar cadastros do clube</Link></p>
             <p><Link href="/admin/partidas">Gerenciar partidas e resultados</Link></p>
             <p><Link href="/admin/convocacoes">Gerenciar convocações e estatísticas</Link></p>
+            <p><Link href="/admin/comunicados">Gerenciar comunicados</Link></p>
           </>
         )
           : <p>Entre novamente com seu segundo fator para administrar contas.</p>

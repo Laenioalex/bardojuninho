@@ -84,6 +84,14 @@ Os destinatários consultam `/prestacoes` com a própria sessão e usam o botão
 
 Para `npm run test:statements`, use PostgreSQL descartável em loopback com banco vazio `bar_juninho_statements_test`. O teste aplica as migrações necessárias e usa contas fictícias.
 
+## Comunicação manual
+
+Aplique `db/migrations/0008-comunicacao.sql`. Cada conta consulta os próprios avisos e registra ou revoga consentimento para WhatsApp em `/comunicados`. A administração com MFA cria modelos e comunicados para destinatários explícitos em `/admin/comunicados`.
+
+Um modelo aceita `{nome}`, `{data}`, `{local}`, `{adversario}`, `{vencimento}`, `{valor}` e `{periodo}`. Os valores devem ser preenchidos pelo operador. A preparação exige autorização do destinatário. O botão de abertura verifica a autorização novamente e abre o link suportado pelo WhatsApp. O operador confirma o envio no aplicativo externo. A trilha registra preparado e aberto.
+
+Para `npm run test:communication`, use PostgreSQL descartável em loopback com banco vazio `bar_juninho_communication_test`. O teste usa números fictícios e verifica somente a construção dos links.
+
 ## Conteúdo
 - `AGENTS.md`: regras invariantes e segurança do agente.
 - `PROMPT-INICIAL-CODEX.md`: instrução inicial de auditoria, sem escrita.

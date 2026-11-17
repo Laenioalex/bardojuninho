@@ -18,6 +18,7 @@
     "test:finance": "node --conditions=react-server --import=tsx --test tests/finance.integration.test.ts",
     "test:monthly": "node --conditions=react-server --import=tsx --test tests/monthly.integration.test.ts",
     "test:statements": "node --conditions=react-server --import=tsx --test tests/statements.integration.test.ts",
+    "test:communication": "node --conditions=react-server --import=tsx --test tests/communication.integration.test.ts",
     "finance:permission": "node --conditions=react-server --import=tsx scripts/finance-permission.ts",
     "identity:first-admin": "node --conditions=react-server --import=tsx scripts/issue-first-admin.ts"
   },

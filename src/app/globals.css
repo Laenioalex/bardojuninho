@@ -156,6 +156,11 @@ h1 {
 .ranking-table table { width: 100%; border-collapse: collapse; }
 .ranking-table th, .ranking-table td { padding: 0.65rem; border-bottom: 1px solid var(--line); text-align: start; }
 .statement-checksum { overflow-wrap: anywhere; margin-block: 1rem; font-size: 0.85rem; }
+.notice-body { white-space: pre-wrap; overflow-wrap: anywhere; }
+.identity-form textarea { width: 100%; padding: 0.65rem; color: var(--text); background: var(--surface); font: inherit; border: 1px solid var(--muted); border-radius: 0.4rem; }
+.identity-form fieldset { width: 100%; min-width: 0; }
+.identity-form fieldset label { display: block; padding-block: 0.3rem; }
+.identity-form input[type="checkbox"] { width: auto; min-height: auto; }
 
 @media print {
   :root { color-scheme: light; --text: #111; --muted: #333; --background: #fff; --surface: #fff; --line: #bbb; }
