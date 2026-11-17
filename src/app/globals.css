@@ -68,7 +68,7 @@ a { color: inherit; }
 
 .hero {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) clamp(11rem, 24vw, 16rem);
   align-items: center;
   gap: 2rem;
   padding: clamp(2rem, 8vw, 6rem) 0;
@@ -105,7 +105,7 @@ h1 {
 
 .crest {
   display: block;
-  width: min(14rem, 100%);
+  width: 100%;
   height: auto;
   border-radius: 0.5rem;
 }
@@ -126,6 +126,30 @@ h1 {
 
 .panel:target { border-color: var(--muted); }
 .panel h2 { font-size: 1.35rem; }
+
+.preview-notice { margin-top: 1rem; color: var(--muted); }
+.match-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem; margin-bottom: 1rem; }
+.match-filters label { display: grid; gap: 0.25rem; }
+.match-filters .action { margin-top: 0; }
+.match-filters select, .identity-form select {
+  max-width: 100%;
+  min-height: 2.75rem;
+  padding: 0.45rem;
+  border: 1px solid var(--muted);
+  border-radius: 0.4rem;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+.match-list { list-style: none; margin: 0; padding: 0; }
+.match-list li { padding: 0.85rem 0; overflow-wrap: anywhere; }
+.match-list li + li { border-top: 1px solid var(--line); }
+.match-list span { display: block; margin-top: 0.25rem; color: var(--muted); font-size: 0.9rem; }
+.retrospective { margin-bottom: 3rem; }
+.retrospective dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr)); gap: 0.75rem; }
+.retrospective dl div { padding: 0.75rem; border: 1px solid var(--line); border-radius: 0.4rem; }
+.retrospective dt { color: var(--muted); }
+.retrospective dd { margin: 0; font-size: 1.4rem; font-weight: 700; }
 
 .identity-page {
   padding-block: 2rem 4rem;

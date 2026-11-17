@@ -46,6 +46,14 @@ Para executar `npm run test:registry`, use um PostgreSQL descartável em loopbac
 
 Consulte o [ADR de cadastros](docs/adr/0003-cadastros-estruturais.md).
 
+## Partidas e resultados em desenvolvimento
+
+Aplique `db/migrations/0003-partidas.sql` após as migrações de identidade e cadastros. Um administrador com MFA pode agendar em `/admin/partidas`, confirmar e publicar jogos, registrar a súmula interna e corrigir resultados com justificativa. Cadastre temporada e adversário primeiro. O portal exibe jogos publicados e filtra por temporada.
+
+O retrospecto usa somente resultados finalizados e publicados. A home funciona com estados vazios quando `DATABASE_URL` estiver ausente. Use `MATCHES_DEMO=1` apenas em uma instância local com banco de demonstração, para sinalizar dados fictícios.
+
+Para `npm run test:matches`, use um PostgreSQL descartável em loopback com banco vazio `bar_juninho_matches_test`. O teste aplica as três migrações.
+
 ## Conteúdo
 - `AGENTS.md`: regras invariantes e segurança do agente.
 - `PROMPT-INICIAL-CODEX.md`: instrução inicial de auditoria, sem escrita.
