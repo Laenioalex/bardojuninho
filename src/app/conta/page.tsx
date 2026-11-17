@@ -20,6 +20,7 @@ export default async function AccountPage() {
       {registry && (
         <section>
           <h2>Meu cadastro no clube</h2>
+          {registry.person.athlete && <p><Link href="/atleta">Minhas convocações e estatísticas</Link></p>}
           <p>{registry.person.name}</p>
           {registry.person.sporting_name && <p>Nome esportivo: {registry.person.sporting_name}</p>}
           {registry.person.position && <p>Posição: {registry.person.position}</p>}
@@ -44,6 +45,7 @@ export default async function AccountPage() {
             <p><Link href="/admin/contas">Administrar contas</Link></p>
             <p><Link href="/admin/cadastros">Gerenciar cadastros do clube</Link></p>
             <p><Link href="/admin/partidas">Gerenciar partidas e resultados</Link></p>
+            <p><Link href="/admin/convocacoes">Gerenciar convocações e estatísticas</Link></p>
           </>
         )
           : <p>Entre novamente com seu segundo fator para administrar contas.</p>

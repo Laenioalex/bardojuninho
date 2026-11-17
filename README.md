@@ -54,6 +54,12 @@ O retrospecto usa somente resultados finalizados e publicados. A home funciona c
 
 Para `npm run test:matches`, use um PostgreSQL descartável em loopback com banco vazio `bar_juninho_matches_test`. O teste aplica as três migrações.
 
+## Convocações e área do atleta em desenvolvimento
+
+Aplique `db/migrations/0004-convocacoes.sql` depois da migração de partidas. Um administrador com MFA convoca atletas para jogos confirmados e acompanha as respostas em `/admin/convocacoes`. Atletas com conta vinculada consultam e respondem às próprias convocações em `/atleta` até o início do jogo. A mesma tela mostra estatísticas próprias de súmulas finalizadas.
+
+Para `npm run test:attendance`, use um PostgreSQL descartável em loopback com banco vazio `bar_juninho_attendance_test`. O teste aplica as quatro migrações.
+
 ## Conteúdo
 - `AGENTS.md`: regras invariantes e segurança do agente.
 - `PROMPT-INICIAL-CODEX.md`: instrução inicial de auditoria, sem escrita.

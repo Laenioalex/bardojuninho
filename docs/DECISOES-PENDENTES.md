@@ -10,7 +10,7 @@
 | DP-06 | Caixa/bancos | Quantas contas? saldo inicial? responsável pela conferência? | Financeiro | Tesouraria | PENDENTE |
 | DP-07 | Cobrança | Apenas registro manual ou PSP PIX autorizado futuro? | Integração | Diretoria | PENDENTE |
 | DP-08 | WhatsApp | Manual inicial, número oficial, consentimento, API futura | Comunicação | Diretoria | PENDENTE |
-| DP-09 | Regras esportivas | Disciplina, convocação, confirmação, regulamento | Esportivo | Diretoria | PENDENTE |
+| DP-09 | Regras esportivas | Sprint 05 aprovada para convocação interna e resposta até o início do jogo. Presença efetiva, disciplina e regulamento continuam pendentes. | Esportivo | Diretoria | PARCIAL |
 | DP-10 | Exibição de pessoas | Fotos e dados públicos, menores, consentimentos | LGPD | Diretoria | PENDENTE |
 | DP-11 | Identidade visual | Tokens sugeridos aprovados? tipo de tema? | Design | Solicitante | PENDENTE |
 | DP-12 | Operação | RPO/RTO, suporte, backup, domínio, orçamento | Operação | Solicitante | PENDENTE |

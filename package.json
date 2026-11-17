@@ -14,6 +14,7 @@
     "test:identity": "node --conditions=react-server --import=tsx --test tests/identity.integration.test.ts",
     "test:registry": "node --conditions=react-server --import=tsx --test tests/registry.integration.test.ts",
     "test:matches": "node --conditions=react-server --import=tsx --test tests/matches.integration.test.ts",
+    "test:attendance": "node --conditions=react-server --import=tsx --test tests/attendance.integration.test.ts",
     "identity:first-admin": "node --conditions=react-server --import=tsx scripts/issue-first-admin.ts"
   },
   "dependencies": {

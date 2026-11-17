@@ -146,10 +146,15 @@ h1 {
 .match-list li + li { border-top: 1px solid var(--line); }
 .match-list span { display: block; margin-top: 0.25rem; color: var(--muted); font-size: 0.9rem; }
 .retrospective { margin-bottom: 3rem; }
-.retrospective dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr)); gap: 0.75rem; }
-.retrospective dl div { padding: 0.75rem; border: 1px solid var(--line); border-radius: 0.4rem; }
-.retrospective dt { color: var(--muted); }
-.retrospective dd { margin: 0; font-size: 1.4rem; font-weight: 700; }
+.retrospective dl, .athlete-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr)); gap: 0.75rem; }
+.retrospective dl div, .athlete-stats div { padding: 0.75rem; border: 1px solid var(--line); border-radius: 0.4rem; }
+.retrospective dt, .athlete-stats dt { color: var(--muted); }
+.retrospective dd, .athlete-stats dd { margin: 0; font-size: 1.4rem; font-weight: 700; }
+.reply-form { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.75rem; }
+.reply-form .action { margin-top: 0; }
+.ranking-table { overflow-x: auto; }
+.ranking-table table { width: 100%; border-collapse: collapse; }
+.ranking-table th, .ranking-table td { padding: 0.65rem; border-bottom: 1px solid var(--line); text-align: start; }
 
 .identity-page {
   padding-block: 2rem 4rem;
