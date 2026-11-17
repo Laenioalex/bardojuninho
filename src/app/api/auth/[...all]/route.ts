@@ -1,5 +1,6 @@
 import { identityAuth } from "../../../../lib/auth";
 import { currentAccount } from "../../../../lib/access";
+import { financeAccess } from "../../../../lib/finance-access";
 
 const routes = new Set([
   "sign-in/email", "sign-out", "request-password-reset", "reset-password",
@@ -11,7 +12,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ all
   if (!routes.has(route)) return new Response(null, { status: 404 });
   if (route === "two-factor/enable") {
     const account = await currentAccount(request.headers);
-    if (account?.club_role !== "admin" || account.enrolled) {
+    const finance = account && await financeAccess(request.headers);
+    if (!account || (account.club_role !== "admin" && !finance) || account.enrolled) {
       return new Response(null, { status: 403 });
     }
   }

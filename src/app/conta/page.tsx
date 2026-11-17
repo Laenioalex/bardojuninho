@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { currentAccount } from "../../lib/access";
 import { ownRegistry } from "../../lib/registry";
+import { financeAccess } from "../../lib/finance-access";
 import { IdentityForm } from "../identity-forms";
 
 export default async function AccountPage() {
@@ -10,6 +11,7 @@ export default async function AccountPage() {
   const account = await currentAccount(requestHeaders);
   if (!account) redirect("/entrar");
   const registry = await ownRegistry(requestHeaders);
+  const finance = await financeAccess(requestHeaders);
 
   return (
     <main className="container identity-page">
@@ -32,12 +34,16 @@ export default async function AccountPage() {
           )}
         </section>
       )}
-      {account.club_role === "admin" && !account.enrolled && (
+      {(account.club_role === "admin" || finance) && !account.enrolled && (
         <section>
           <h2>Autenticação em dois fatores</h2>
-          <p>Configure um aplicativo autenticador para administrar contas.</p>
+          <p>Configure um aplicativo autenticador para acessar os recursos restritos.</p>
           <IdentityForm mode="enroll" />
         </section>
+      )}
+      {finance && account.enrolled && (
+        account.verified ? <p><Link href="/financeiro">Acessar financeiro</Link></p>
+          : <p>Entre novamente com seu segundo fator para acessar o financeiro.</p>
       )}
       {account.club_role === "admin" && account.enrolled && (
         account.verified ? (

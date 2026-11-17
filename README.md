@@ -60,6 +60,14 @@ Aplique `db/migrations/0004-convocacoes.sql` depois da migração de partidas. U
 
 Para `npm run test:attendance`, use um PostgreSQL descartável em loopback com banco vazio `bar_juninho_attendance_test`. O teste aplica as quatro migrações.
 
+## Financeiro local
+
+Aplique `db/migrations/0005-financeiro.sql` após as demais migrações. Com as variáveis locais exportadas na sessão, use `npm run finance:permission -- <email> treasury grant` ou `approver grant` para atribuir uma permissão a uma conta ativa. Use `revoke` para revogá-la. A conta deverá entrar novamente e configurar MFA em `/conta`.
+
+O financeiro fica em `/financeiro`. Cadastre contas e categorias antes dos títulos. Informe valores como `1234,56`. A aprovação de despesa exige pessoa distinta do criador. As transferências registram movimentações entre contas cadastradas.
+
+Para `npm run test:finance`, use um PostgreSQL descartável em loopback com banco vazio `bar_juninho_finance_test`. O teste aplica identidade e financeiro. Consulte o [ADR financeiro](docs/adr/0006-financeiro-fundacional.md).
+
 ## Conteúdo
 - `AGENTS.md`: regras invariantes e segurança do agente.
 - `PROMPT-INICIAL-CODEX.md`: instrução inicial de auditoria, sem escrita.
