@@ -36,6 +36,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
     <main className="container identity-page">
       <Link href="/conta">Minha conta</Link>
       <h1>Financeiro</h1>
+      <p><Link href="/financeiro/mensalidades">Mensalidades e conferências</Link></p>
       {salvo === "1" && <p role="status">Operação registrada.</p>}
       {erro === "1" && <p role="alert">Operação recusada. Confira os valores, as permissões e o saldo pendente.</p>}
       <h2>Saldos de caixa</h2>
@@ -85,7 +86,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
           : balance < BigInt(title.amount_cents) ? "Parcial" : title.kind === "payable" ? "Aprovado" : "Emitido";
         return (
           <details key={title.id}>
-            <summary>{title.kind === "payable" ? "A pagar" : "A receber"} · {title.description} · {status}</summary>
+            <summary>{title.kind === "payable" ? "A pagar" : "A receber"} · {title.description} · {status}{title.overdue ? " · Vencido" : ""}</summary>
             <p>{title.counterparty} · vencimento {title.due_on.split("-").reverse().join("/")}</p>
             <p>Original {brl(title.amount_cents)} · pendente {brl(title.balance)}</p>
             {approver && pending && title.created_by !== view.actor.id && (
@@ -124,6 +125,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
         <details key={item.id}>
           <summary>{item.description} · {brl(item.amount_cents)}{item.reversed ? " · Estornada" : ""}</summary>
           <p>Data {item.paid_on.split("-").reverse().join("/")}</p>
+          <p><Link href={`/financeiro/recibos/${item.id}`}>Abrir recibo interno</Link></p>
           {treasury && !item.reversed && (
             <form className="identity-form" action={financeForm}>
               <Operation kind="reverse" /><input type="hidden" name="settlement" value={item.id} />

@@ -16,6 +16,7 @@
     "test:matches": "node --conditions=react-server --import=tsx --test tests/matches.integration.test.ts",
     "test:attendance": "node --conditions=react-server --import=tsx --test tests/attendance.integration.test.ts",
     "test:finance": "node --conditions=react-server --import=tsx --test tests/finance.integration.test.ts",
+    "test:monthly": "node --conditions=react-server --import=tsx --test tests/monthly.integration.test.ts",
     "finance:permission": "node --conditions=react-server --import=tsx scripts/finance-permission.ts",
     "identity:first-admin": "node --conditions=react-server --import=tsx scripts/issue-first-admin.ts"
   },

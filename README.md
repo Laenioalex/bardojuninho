@@ -68,6 +68,14 @@ O financeiro fica em `/financeiro`. Cadastre contas e categorias antes dos títu
 
 Para `npm run test:finance`, use um PostgreSQL descartável em loopback com banco vazio `bar_juninho_finance_test`. O teste aplica identidade e financeiro. Consulte o [ADR financeiro](docs/adr/0006-financeiro-fundacional.md).
 
+## Mensalidades e conferências
+
+Aplique `db/migrations/0006-mensalidades.sql` depois das migrações anteriores. A tesouraria com MFA configura regras e gera cobranças em `/financeiro/mensalidades`. Informe valor, mês inicial de vigência, dia do vencimento entre 1 e 28 e política para vínculos parciais. O mês de referência identifica a cobrança do vínculo. Cada nova vigência preserva os títulos emitidos.
+
+A conferência registra o saldo observado e a diferença para o saldo acumulado do sistema até a data escolhida. Se houver novos lançamentos com efeito no período já conferido, a tela pede nova conferência. Os recibos internos ficam nas baixas em `/financeiro`.
+
+Para `npm run test:monthly`, use um PostgreSQL descartável em loopback com banco vazio `bar_juninho_monthly_test`.
+
 ## Conteúdo
 - `AGENTS.md`: regras invariantes e segurança do agente.
 - `PROMPT-INICIAL-CODEX.md`: instrução inicial de auditoria, sem escrita.

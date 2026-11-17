@@ -37,9 +37,12 @@ export async function financeDashboard(headers: Headers) {
       GROUP BY a.id ORDER BY a.name`),
     database().query<{ id: string; name: string; kind: string }>("SELECT * FROM finance_category ORDER BY name"),
     database().query<{ id: string; kind: string; description: string; counterparty: string; due_on: string;
-      amount_cents: string; balance: string; approved_by: string | null; created_by: string }>(
+      amount_cents: string; balance: string; approved_by: string | null; created_by: string; overdue: boolean }>(
       `SELECT t.id,t.kind,t.description,t.counterparty,t.due_on::text,t.amount_cents,t.approved_by,t.created_by,
-        (${balanceSql})::text AS balance FROM finance_title t ORDER BY t.due_on,t.id`),
+        (${balanceSql})::text AS balance,
+        t.due_on < (clock_timestamp() AT TIME ZONE 'America/Sao_Paulo')::date
+          AND (${balanceSql}) > 0 AS overdue
+        FROM finance_title t ORDER BY t.due_on,t.id`),
     database().query<{ id: string; description: string; amount_cents: string; paid_on: string; reversed: boolean }>(
       `SELECT s.id, t.description, s.amount_cents, s.paid_on::text,
        EXISTS (SELECT 1 FROM finance_reversal r WHERE r.settlement_id = s.id) AS reversed
