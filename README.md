@@ -12,6 +12,19 @@ Este pacote orienta um **novo site-app/PWA** para Bar do Juninho FC, inspirado a
 5. Exija resultado da **Sprint 00 somente leitura**, confira diagnóstico, aprove decisões necessárias e **só então** autorize Sprint 01.
 6. Durante implementação, usar uma sprint por vez e auditar o relatório em `templates/RELATORIO-SPRINT.md`.
 
+## Fundação local
+
+Use Node.js 24 LTS e npm. Na raiz do projeto, execute:
+
+```sh
+npm ci
+npm run dev
+```
+
+Abra o endereço local informado pelo Next.js. Antes de revisar uma mudança, execute `npm run lint`, `npm run typecheck` e `npm run build`.
+
+A Hostinger é o destino futuro de hospedagem. A escolha do plano e a configuração de publicação serão definidas antes da homologação. Consulte o [ADR da fundação](docs/adr/0001-stack-fundacao.md).
+
 ## Conteúdo
 - `AGENTS.md`: regras invariantes e segurança do agente.
 - `PROMPT-INICIAL-CODEX.md`: instrução inicial de auditoria, sem escrita.

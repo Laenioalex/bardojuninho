@@ -1,0 +1,133 @@
+:root {
+  color-scheme: dark;
+  --background: #101113;
+  --surface: #1b1d20;
+  --line: #383c42;
+  --text: #f6f5f1;
+  --muted: #c0c2c7;
+  --focus: #fff4c4;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--text);
+  font-family: Inter, system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+a { color: inherit; }
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 4px;
+}
+
+.container {
+  width: min(70rem, calc(100% - 2rem));
+  margin-inline: auto;
+}
+
+.skip-link {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 1;
+  padding: 0.75rem;
+  background: var(--surface);
+}
+
+.skip-link:not(:focus) { clip-path: inset(50%); }
+
+.site-header { border-bottom: 1px solid var(--line); }
+
+.header-content,
+.header-content nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+}
+
+.header-content {
+  justify-content: space-between;
+  padding-block: 0.5rem;
+}
+
+.header-content a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  text-decoration: none;
+}
+
+.header-content a:hover { text-decoration: underline; }
+.club-name { font-weight: 750; }
+
+.hero {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 2rem;
+  padding: clamp(2rem, 8vw, 6rem) 0;
+}
+
+h1, h2, p { margin: 0; }
+
+h1 {
+  font-size: clamp(2.5rem, 7.5vw, 6rem);
+  line-height: 1;
+  letter-spacing: -0.055em;
+}
+
+.hero p, .panel p {
+  margin-top: 0.75rem;
+  color: var(--muted);
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1.5rem;
+  min-height: 2.75rem;
+  padding: 0.65rem 1rem;
+  border-radius: 0.4rem;
+  background: var(--text);
+  color: var(--background);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.action:hover { background: #dddcd8; }
+
+.crest {
+  display: block;
+  width: min(14rem, 100%);
+  height: auto;
+  border-radius: 0.5rem;
+}
+
+.match-sections {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 3rem;
+}
+
+.panel {
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  background: var(--surface);
+  padding: clamp(1.25rem, 4vw, 2rem);
+}
+
+.panel:target { border-color: var(--muted); }
+.panel h2 { font-size: 1.35rem; }
+
+@media (max-width: 640px) {
+  .hero, .match-sections { grid-template-columns: 1fr; }
+  .crest { width: 9rem; grid-row: 1; }
+}
