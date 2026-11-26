@@ -1,4 +1,6 @@
 import "server-only";
+import { brazilianStates } from "./locations";
+import { readCrest } from "./team-crest";
 
 import type { PoolClient } from "pg";
 import { administrator, currentAccount } from "./access";
@@ -18,7 +20,7 @@ type Membership = { id: string; person_id: string; label: string; starts_on: str
 type Choice = { id: string; label: string };
 type AccountChoice = Choice & { active: boolean };
 type Season = Choice & { starts_on: string; ends_on: string; archived: boolean };
-type Opponent = { id: string; name: string; city: string | null; neighborhood: string | null; archived: boolean };
+type Opponent = { id: string; name: string; city: string | null; neighborhood: string | null; state: string | null; archived: boolean };
 
 const personQuery = `SELECT p.id, p.name, p.account_id, (a.person_id IS NOT NULL) AS athlete,
   a.sporting_name, a.position, a.shirt_number
@@ -53,7 +55,7 @@ export async function adminRegistry(requestHeaders: Headers) {
     db.query<Choice>("SELECT id, label FROM club_membership_type ORDER BY label"),
     db.query<Membership>(`${membershipQuery} ORDER BY m.starts_on DESC`),
     db.query<Season>("SELECT id, label, starts_on::text, ends_on::text, archived FROM club_season ORDER BY starts_on DESC, label"),
-    db.query<Opponent>("SELECT id, name, city, neighborhood, archived FROM club_opponent ORDER BY name, id"),
+    db.query<Opponent>("SELECT id, name, city, neighborhood, state, archived FROM club_opponent ORDER BY name, id"),
   ]);
   return { people: people.rows, accounts: accounts.rows, types: types.rows, memberships: memberships.rows, seasons: seasons.rows, opponents: opponents.rows };
 }
@@ -179,18 +181,28 @@ async function saveCatalog(client: PoolClient, operation: string, data: FormData
     return season?.id ?? null;
   }
   if (operation === "opponent" && label.length >= 2 && label.length <= 120) {
+    const file = data.get("crest");
+    const upload = file instanceof File && file.size > 0;
+    const crest = upload ? await readCrest(file) : null;
+    if (upload && !crest) return null;
     const city = text(data, "city") || null;
     const neighborhood = text(data, "neighborhood") || null;
-    if ((city?.length ?? 0) > 100 || (neighborhood?.length ?? 0) > 100) return null;
+    const state = text(data, "state") || null;
+    if ((city?.length ?? 0) > 100 || (neighborhood?.length ?? 0) > 100 || (state && !brazilianStates.includes(state))) return null;
     const { rows: [opponent] } = id
       ? await client.query<{ id: string }>(
-        "UPDATE club_opponent SET name = $1, city = $2, neighborhood = $3, archived = $4 WHERE id = $5 RETURNING id",
-        [label, city, neighborhood, archived, id],
+        "UPDATE club_opponent SET name = $1, city = $2, neighborhood = $3, archived = $4, state = CASE WHEN $7 THEN $5 ELSE state END WHERE id = $6 RETURNING id",
+        [label, city, neighborhood, archived, state, id, data.has("state")],
       )
       : await client.query<{ id: string }>(
-        "INSERT INTO club_opponent (name, city, neighborhood, archived) VALUES ($1, $2, $3, $4) RETURNING id",
-        [label, city, neighborhood, archived],
+        "INSERT INTO club_opponent (name, city, neighborhood, archived, state) VALUES ($1, $2, $3, $4, $5) RETURNING id",
+        [label, city, neighborhood, archived, state],
       );
+    if (opponent && crest) {
+      await client.query(`INSERT INTO club_opponent_crest (opponent_id, image_type, image_data) VALUES ($1,$2,$3)
+        ON CONFLICT (opponent_id) DO UPDATE SET image_type = EXCLUDED.image_type, image_data = EXCLUDED.image_data`,
+        [opponent.id, crest.type, crest.bytes]);
+    }
     return opponent?.id ?? null;
   }
   return null;

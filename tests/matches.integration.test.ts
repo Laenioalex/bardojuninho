@@ -23,7 +23,7 @@ function form(fields: Record<string, string | number>) {
 
 test("publicação, retrospecto e súmula com autorização e versão", async () => {
   const db = database();
-  for (const migration of ["0001-identidade.sql", "0002-cadastros.sql", "0003-partidas.sql"]) {
+  for (const migration of ["0001-identidade.sql", "0002-cadastros.sql", "0003-partidas.sql", "0009-local-e-arbitragem.sql", "0010-uf-adversarios.sql", "0011-metricas-da-sumula.sql"]) {
     await db.query(await readFile(`db/migrations/${migration}`, "utf8"));
   }
   const visitor = new Headers();
@@ -58,9 +58,13 @@ test("publicação, retrospecto e súmula com autorização e versão", async ()
   ) INSERT INTO club_athlete (person_id) SELECT id FROM p RETURNING person_id`);
   const base = { operation: "create", season: season.id, opponent: opponent.id, venue: "FAKE Campo", side: "away" };
   const id = randomUUID();
+  assert.equal(await save({ ...base, id, starts_at: "2025-01-02T20:00", venue_state: "XX" }), "invalid");
   assert.equal(await save({ ...base, id, starts_at: "2025-02-30T20:00" }), "invalid");
   assert.equal(await save({ ...base, id, starts_at: "2024-01-31T20:00" }), "invalid");
-  assert.equal(await save({ ...base, id, starts_at: "2025-01-02T20:00" }), "saved");
+  assert.equal(await save({ ...base, id, starts_at: "2025-01-02T20:00",
+    venue_state: "SP", venue_city: "FAKE Cidade", venue_neighborhood: "FAKE Bairro", referee: "FAKE Árbitro",
+  }), "saved");
+  assert.equal((await adminMatches(actor))?.matches.find((match) => match.id === id)?.referee, "FAKE Árbitro");
   assert.equal(await save({ ...base, id, starts_at: "2025-01-02T20:00" }), "invalid");
   assert.equal((await publicMatches("")).summary.rate, null);
   assert.equal(await save({ id, operation: "publish", version: 1 }), "invalid");
@@ -76,6 +80,10 @@ test("publicação, retrospecto e súmula com autorização e versão", async ()
   assert.deepEqual(published.summary, { games: 1, wins: 1, draws: 0, losses: 0, gf: 2, ga: 1, points: 3, rate: 1 });
   assert.equal(published.results[0].starts_at.toISOString(), "2025-01-02T23:00:00.000Z");
   assert.equal(published.results[0].club_is_home, false);
+  assert.equal(published.results[0].venue_state, "SP");
+  assert.equal(published.results[0].venue_city, "FAKE Cidade");
+  assert.equal(published.results[0].venue_neighborhood, "FAKE Bairro");
+  assert.ok(!Object.hasOwn(published.results[0], "referee"));
   assert.ok(!JSON.stringify(published).includes("FAKE Atleta"));
   assert.equal((await publicMatches(randomUUID())).summary.games, 0);
 
@@ -92,6 +100,13 @@ test("publicação, retrospecto e súmula com autorização e versão", async ()
   const yellow = events.find((event) => event.kind === "yellow");
   assert.ok(yellow);
   assert.equal(await save({ id, version: 7, operation: "event_remove", event_id: yellow.id, reason }), "saved");
+  const metrics = { id, version: 8, operation: "metrics", club_shots: 8, club_saves: 0, club_fouls: "" };
+  assert.equal(await save(metrics), "invalid");
+  assert.equal(await save({ ...metrics, reason, club_shots: -1 }), "invalid");
+  assert.equal(await save({ ...metrics, reason }), "saved");
+  assert.equal(await save({ ...metrics, reason }), "invalid");
+  const matchWithMetrics = (await publicMatches(season.id)).results.find((match) => match.id === id);
+  assert.deepEqual([matchWithMetrics?.club_shots, matchWithMetrics?.club_saves, matchWithMetrics?.club_fouls], [8, 0, null]);
   assert.equal((await adminMatches(actor))?.events.length, 1);
   assert.equal((await db.query("SELECT 1 FROM club_match_event WHERE id = $1 AND removed_at IS NOT NULL", [yellow.id])).rowCount, 1);
 
@@ -99,6 +114,7 @@ test("publicação, retrospecto e súmula com autorização e versão", async ()
   assert.equal(await save({ ...base, id: upcoming, side: "home", starts_at: "2099-01-03T18:00" }), "saved");
   assert.equal(await save({ id: upcoming, version: 1, operation: "status", status: "confirmed" }), "saved");
   assert.equal(await save({ id: upcoming, version: 2, operation: "score", home_score: 0, away_score: 0 }), "invalid");
+  assert.equal(await save({ id: upcoming, version: 2, operation: "metrics", club_shots: 8 }), "invalid");
   assert.equal(await save({ id: upcoming, version: 2, operation: "publish" }), "saved");
   assert.equal(await save({ id: upcoming, version: 3, operation: "status", status: "postponed" }), "saved");
   assert.equal((await publicMatches("")).agenda[0].status, "postponed");

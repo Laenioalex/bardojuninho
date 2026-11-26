@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
+import { spawn } from "node:child_process";
 import { readFile } from "node:fs/promises";
+import { setTimeout as wait } from "node:timers/promises";
 import { after, test } from "node:test";
 import { POST } from "../src/app/api/auth/[...all]/route";
-import { athleteDashboard, attendanceAdmin, inviteAthlete, respondToInvitation } from "../src/lib/attendance";
+import { athleteDashboard, attendanceAdmin, inviteAthlete, respondToInvitation, scoringAdmin } from "../src/lib/attendance";
+import { adminOverview } from "../src/lib/admin-overview";
 import { database } from "../src/lib/db";
 import { issueInvitation, redeemInvitation } from "../src/lib/invitations";
 
@@ -50,6 +53,7 @@ test("convocações privadas, prazo, concorrência e estatísticas de súmulas f
   const member = await account("fake-attendance-unlinked@example.test", admin.id, "192.0.2.28");
   const individualA = await athlete(playerA.id, "FAKE Atleta A");
   const individualB = await athlete(playerB.id, "FAKE Atleta B");
+  await db.query("UPDATE club_athlete SET position = 'Atacante' WHERE person_id = $1", [individualA]);
   const { rows: [season, another] } = await db.query<{ id: string }>(`INSERT INTO club_season (label, starts_on, ends_on)
     VALUES ('FAKE Temporada 1', current_date - 30, current_date + 30),
            ('FAKE Temporada 2', current_date - 60, current_date + 60) RETURNING id`);
@@ -63,6 +67,8 @@ test("convocações privadas, prazo, concorrência e estatísticas de súmulas f
 
   for (const headers of [guest, playerA.headers, admin.headers]) {
     assert.equal(await attendanceAdmin(headers, ""), null);
+    assert.equal(await adminOverview(headers), null);
+    assert.equal(await scoringAdmin(headers, ""), null);
     assert.equal(await inviteAthlete(headers, upcoming.id, individualA), "forbidden");
   }
   assert.equal(await athleteDashboard(guest, ""), null);
@@ -75,6 +81,53 @@ test("convocações privadas, prazo, concorrência e estatísticas de súmulas f
     inviteAthlete(admin.headers, upcoming.id, individualA), inviteAthlete(admin.headers, upcoming.id, individualA),
   ])).sort(), ["invalid", "saved"]);
   assert.equal(await inviteAthlete(admin.headers, upcoming.id, individualB), "saved");
+  const operations = await adminOverview(admin.headers);
+  assert.deepEqual(operations?.totals, { athletes: 2, opponents: 1, upcoming: 1, unpublished: 2, pending: 2 });
+  assert.equal(operations?.fixtures[0].id, upcoming.id);
+  assert.equal(operations?.fixtures[0].pending, 2);
+  await db.query(`INSERT INTO club_match_event (match_id, kind, athlete_id, assistant_id, removed_at) VALUES
+    ($1, 'goal', $2, $3, null), ($1, 'yellow', $2, null, null),
+    ($1, 'red', $2, null, now()), ($4, 'goal', $2, null, null)`, [finalized.id, individualA, individualB, upcoming.id]);
+  if (process.env.ADMIN_OVERVIEW_HTTP_TEST === "1") {
+    const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", "3226"], {
+      env: { ...process.env, NEXT_TELEMETRY_DISABLED: "1" }, windowsHide: true, stdio: "ignore",
+    });
+    try {
+      let ready = false;
+      for (let attempt = 0; attempt < 40; attempt++) {
+        try { ready = (await fetch(origin + "/entrar")).ok; if (ready) break; } catch {}
+        await wait(200);
+      }
+      assert.ok(ready);
+      for (const [headers, status] of [[guest, 307], [playerA.headers, 404]] as const) {
+        assert.equal((await fetch(origin + "/admin", { headers, redirect: "manual" })).status, status);
+        assert.equal((await fetch(origin + "/admin/artilharia", { headers, redirect: "manual" })).status, status);
+      }
+      const page = await fetch(origin + "/admin", { headers: admin.headers });
+      assert.equal(page.status, 200);
+      const html = await page.text();
+      assert.ok(html.includes("Painel administrativo"));
+      assert.ok(html.includes("/admin/partidas#partida-" + upcoming.id));
+      assert.ok(!html.includes("fake-attendance-a@example.test"));
+      const rankingPage = await fetch(origin + "/admin/convocacoes?ordenar=assistencias", { headers: admin.headers });
+      assert.equal(rankingPage.status, 200);
+      const rankingHtml = await rankingPage.text();
+      const table = rankingHtml.match(/<tbody>(.*?)<\/tbody>/s)?.[1];
+      assert.ok(table);
+      assert.match(table, /FAKE Atleta B.*FAKE Atleta A/s);
+      assert.ok(rankingHtml.includes("Gols + assistências"));
+      const positionPage = await fetch(origin + "/admin/convocacoes?posicao=Atacante", { headers: admin.headers });
+      assert.equal(positionPage.status, 200);
+      const positionTable = (await positionPage.text()).match(/<tbody>(.*?)<\/tbody>/s)?.[1];
+      assert.ok(positionTable?.includes("FAKE Atleta A") && !positionTable.includes("FAKE Atleta B"));
+      const scorerPage = await fetch(origin + "/admin/artilharia?posicao=Atacante", { headers: admin.headers });
+      assert.equal(scorerPage.status, 200);
+      const scorerTable = (await scorerPage.text()).match(/<tbody>(.*?)<\/tbody>/s)?.[1];
+      assert.ok(scorerTable?.includes("FAKE Atleta A") && !scorerTable.includes("FAKE Atleta B"));
+    } finally {
+      server.kill();
+    }
+  }
   assert.equal(await inviteAthlete(admin.headers, closed.id, individualA), "invalid");
   assert.equal(await inviteAthlete(admin.headers, finalized.id, individualA), "invalid");
   const mine = await athleteDashboard(playerA.headers, "");
@@ -102,9 +155,6 @@ test("convocações privadas, prazo, concorrência e estatísticas de súmulas f
   assert.equal(await respondToInvitation(playerA.headers, invitation, response.response, "3"), "invalid");
   assert.equal((await athleteDashboard(playerA.headers, ""))?.invitations[0].open, false);
 
-  await db.query(`INSERT INTO club_match_event (match_id, kind, athlete_id, assistant_id, removed_at) VALUES
-    ($1, 'goal', $2, $3, null), ($1, 'yellow', $2, null, null),
-    ($1, 'red', $2, null, now()), ($4, 'goal', $2, null, null)`, [finalized.id, individualA, individualB, upcoming.id]);
   assert.deepEqual((await athleteDashboard(playerA.headers, season.id))?.stats, { goals: 1, assists: 0, yellow: 1, red: 0 });
   assert.deepEqual((await athleteDashboard(playerB.headers, season.id))?.stats, { goals: 0, assists: 1, yellow: 0, red: 0 });
   assert.deepEqual((await athleteDashboard(playerA.headers, another.id))?.stats, { goals: 0, assists: 0, yellow: 0, red: 0 });

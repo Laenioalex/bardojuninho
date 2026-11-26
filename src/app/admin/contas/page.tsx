@@ -1,13 +1,13 @@
-import Link from "next/link";
-import { headers } from "next/headers";
-import { notFound } from "next/navigation";
+import { adminNavigationDenied, adminPageHeaders } from "../admin-navigation";
+import { AdminFrame } from "../admin-frame";
 import { administrator } from "../../../lib/access";
 import { database } from "../../../lib/db";
 import { AdminInvitationForm } from "../../identity-forms";
 import { changeAccount } from "./actions";
 
 export default async function AccountsPage() {
-  if (!await administrator(await headers())) notFound();
+  const requestHeaders = await adminPageHeaders();
+  if (!await administrator(requestHeaders)) return adminNavigationDenied(requestHeaders, "contas");
   const { rows: accounts } = await database().query<{ id: string; email: string; club_status: string }>(
     'SELECT id, email, club_status FROM "user" WHERE club_role = \'member\' ORDER BY "createdAt" DESC LIMIT 50',
   );
@@ -22,29 +22,44 @@ export default async function AccountsPage() {
   });
 
   return (
-    <main className="container identity-page">
-      <Link href="/conta">Minha conta</Link>
-      <h1>Administração de contas</h1>
-      <h2>Convidar usuário</h2>
-      <AdminInvitationForm />
-      <h2>Contas recentes</h2>
-      {accounts.length === 0 && <p>Nenhuma conta de usuário comum.</p>}
-      <ul className="account-list">
-        {accounts.map((account) => (
-          <li key={account.id}>
-            <p>{account.email} · {account.club_status === "active" ? "Ativa" : "Suspensa"}</p>
-            {account.club_status === "active" && (
-              <form action={changeAccount}>
-                <input type="hidden" name="id" value={account.id} />
-                <button name="operation" value="revoke">Revogar sessões</button>
-                <button name="operation" value="suspend">Suspender conta</button>
-              </form>
-            )}
-          </li>
-        ))}
-      </ul>
-      <h2>Auditoria recente</h2>
-      <ul>{events.map((event) => <li key={event.id}>{date.format(event.created_at)} · {actions[event.action] ?? event.action}</li>)}</ul>
-    </main>
+    <AdminFrame section="contas" title="Administração de contas">
+      <div className="club-account-grid">
+        <section className="panel">
+          <h2>Convidar usuário</h2>
+          <AdminInvitationForm />
+        </section>
+        <section className="panel">
+          <h2>Contas recentes</h2>
+          {accounts.length === 0 && <p>Nenhuma conta de usuário comum.</p>}
+          <ul className="account-list">
+            {accounts.map((account) => (
+              <li key={account.id}>
+                <p><strong>{account.email}</strong> <span className="club-account-status">{account.club_status === "active" ? "Ativa" : "Suspensa"}</span></p>
+                {account.club_status === "active" && (
+                  <form action={changeAccount}>
+                    <input type="hidden" name="id" value={account.id} />
+                    <button name="operation" value="revoke">Revogar sessões</button>
+                    <button name="operation" value="suspend">Suspender conta</button>
+                  </form>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section className="panel">
+          <h2>Auditoria recente</h2>
+          {events.length === 0 ? <p>Nenhum evento registrado.</p> : (
+            <ul className="match-list">
+              {events.map((event) => (
+                <li key={event.id}>
+                  <strong>{actions[event.action] ?? event.action}</strong>
+                  <time dateTime={event.created_at.toISOString()}>{date.format(event.created_at)}</time>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+    </AdminFrame>
   );
 }

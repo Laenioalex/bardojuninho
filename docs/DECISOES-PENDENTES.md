@@ -2,8 +2,8 @@
 
 | ID | Assunto | Opções / o que definir | Impacto | Responsável | Estado |
 |---|---|---|---|---|---|
-| DP-01 | Projeto existente? | Repositório vazio, projeto inicial ou código em produção | Arquitetura/migração | Solicitante | PENDENTE |
-| DP-02 | Hospedagem | Cloud Run, outra PaaS, VPS etc.; orçamento e operação | Deploy | Solicitante | PENDENTE |
+| DP-01 | Projeto existente? | Pasta inicial auditada e referência Git estabelecida. Fundação autorizada pelo solicitante nas primeiras sprints. | Arquitetura/migração | Solicitante | APROVADO |
+| DP-02 | Hospedagem | Hostinger confirmada. Informar plano, ambiente de homologação e solução para PostgreSQL. | Deploy | Solicitante | PARCIAL |
 | DP-03 | Perfis e aprovadores | Sprint 06 aprovada para tesouraria e aprovador com MFA, atribuídos explicitamente. Despesas exigem aprovador distinto do criador. Definir pessoas e público da prestação. | Segurança | Diretoria | PARCIAL |
 | DP-04 | Categorias e mensalidades | Atleta, sócio, convidado, isenção, valores e vigências | Financeiro | Tesouraria | PENDENTE |
 | DP-05 | Prestação de contas | Sprint 08 permite destinatários explicitamente selecionados entre contas com vínculo ativo, revisados pelo aprovador. Definir destinatários reais e eventual escopo anônimo antes da operação. | Privacidade | Diretoria | PARCIAL |

@@ -1,8 +1,9 @@
+import { adminNavigationDenied, adminPageHeaders } from "../admin-navigation";
+import { AdminFrame } from "../admin-frame";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
-import { headers } from "next/headers";
-import { notFound } from "next/navigation";
 import { adminMatches, eventLabels, matchDate, statusLabels } from "../../../lib/matches";
+import { brazilianStates } from "../../../lib/locations";
 import { saveMatchForm } from "./actions";
 
 type Registry = NonNullable<Awaited<ReturnType<typeof adminMatches>>>;
@@ -40,6 +41,15 @@ function ScheduleForm({ registry, match }: { registry: Registry; match?: Match }
       </label>
       <label>Data e hora de São Paulo<input name="starts_at" type="datetime-local" defaultValue={match?.local_start} required /></label>
       <label>Local<input name="venue" maxLength={140} defaultValue={match?.venue} required /></label>
+      <label>UF
+        <select name="venue_state" defaultValue={match?.venue_state ?? ""}>
+          <option value="">Não informada</option>
+          {brazilianStates.map((state) => <option key={state}>{state}</option>)}
+        </select>
+      </label>
+      <label>Cidade do jogo<input name="venue_city" maxLength={100} defaultValue={match?.venue_city ?? ""} /></label>
+      <label>Bairro do jogo<input name="venue_neighborhood" maxLength={100} defaultValue={match?.venue_neighborhood ?? ""} /></label>
+      <label>Árbitro (interno)<input name="referee" maxLength={120} defaultValue={match?.referee ?? ""} /></label>
       <label>Mando do Bar do Juninho FC
         <select name="side" defaultValue={match ? match.club_is_home ? "home" : "away" : ""} required>
           <option value="">Selecione</option><option value="home">Mandante</option><option value="away">Visitante</option>
@@ -60,6 +70,21 @@ function Scorecard({ match, registry }: { match: Match; registry: Registry }) {
   return (
     <>
       <h3>Súmula interna</h3>
+      {match.started && (
+        <form className="identity-form" action={saveMatchForm}>
+          <MatchActionFields match={match} operation="metrics" />
+          <p>Totais do Bar do Juninho FC. Deixe em branco quando não houver registro.</p>
+          {([
+            ["club_shots", "Finalizações"],
+            ["club_saves", "Defesas do goleiro"],
+            ["club_fouls", "Faltas cometidas"],
+          ] as const).map(([key, label]) => (
+            <label key={key}>{label}<input type="number" name={key} min={0} max={2147483647} defaultValue={match[key] ?? ""} /></label>
+          ))}
+          {finalized && <Reason />}
+          <button className="action">Salvar estatísticas da súmula</button>
+        </form>
+      )}
       {events.length === 0 && <p>Nenhum evento registrado.</p>}
       <ul>
         {events.map((event) => (
@@ -119,16 +144,16 @@ function Scorecard({ match, registry }: { match: Match; registry: Registry }) {
 const auditLabels: Record<string, string> = {
   create: "Agendamento", details: "Alteração do agendamento", status: "Mudança de estado",
   score: "Registro do placar", event_add: "Evento incluído", event_remove: "Evento removido", publish: "Publicação",
+  metrics: "Estatísticas da súmula atualizadas",
 };
 
 export default async function AdminMatchesPage({ searchParams }: { searchParams: Promise<{ salvo?: string; erro?: string }> }) {
-  const registry = await adminMatches(await headers());
-  if (!registry) notFound();
+  const requestHeaders = await adminPageHeaders();
+  const registry = await adminMatches(requestHeaders);
+  if (!registry) return adminNavigationDenied(requestHeaders, "partidas");
   const { salvo, erro } = await searchParams;
   return (
-    <main className="container identity-page">
-      <Link href="/conta">Minha conta</Link>
-      <h1>Partidas do clube</h1>
+    <AdminFrame section="partidas" title="Partidas do clube">
       {salvo === "1" && <p role="status">Partida atualizada.</p>}
       {erro === "1" && <p role="alert">Não foi possível salvar. Confira os campos, o estado e a versão da partida.</p>}
       <h2>Nova partida</h2>
@@ -137,7 +162,7 @@ export default async function AdminMatchesPage({ searchParams }: { searchParams:
       <h2>Partidas cadastradas</h2>
       {registry.matches.length === 0 && <p>Nenhuma partida cadastrada.</p>}
       {registry.matches.map((match) => (
-        <details key={match.id}>
+        <details id={`partida-${match.id}`} className="club-admin-match" key={match.id}>
           <summary>{matchDate.format(match.starts_at)} · {match.opponent} · {statusLabels[match.status]} · {match.published_at ? "Pública" : "Interna"}</summary>
           {match.status !== "cancelled" && match.status !== "finalized" && (
             <>
@@ -172,6 +197,6 @@ export default async function AdminMatchesPage({ searchParams }: { searchParams:
           ))}</ul>
         </details>
       ))}
-    </main>
+    </AdminFrame>
   );
 }

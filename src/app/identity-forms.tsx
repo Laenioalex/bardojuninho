@@ -26,13 +26,14 @@ const labels: Record<Mode, string> = {
   "sign-out": "Sair",
 };
 
-export function IdentityForm({ mode }: { mode: Mode }) {
+export function IdentityForm({ mode, destination }: { mode: Mode; destination?: string }) {
   const router = useRouter();
   const [stage, setStage] = useState<"form" | "challenge" | "confirm">("form");
   const [backup, setBackup] = useState(false);
   const [setup, setSetup] = useState<{ key: string; backupCodes: string[] }>();
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
+  const destinationQuery = destination ? "?destino=" + encodeURIComponent(destination) : "";
 
   function navigate(path: string) {
     router.replace(path);
@@ -49,14 +50,14 @@ export function IdentityForm({ mode }: { mode: Mode }) {
     try {
       if (stage !== "form") {
         await authRequest(backup ? "two-factor/verify-backup-code" : "two-factor/verify-totp", { code: field("code") });
-        navigate("/conta");
+        navigate("/conta" + destinationQuery);
       } else if (mode === "login") {
         const response = await authRequest("sign-in/email", { email: field("email"), password: field("password") });
         if (response.twoFactorRedirect) setStage("challenge");
-        else navigate("/conta");
+        else navigate("/conta" + destinationQuery);
       } else if (mode === "invite") {
         if (!await acceptInvitation(data)) throw new Error("Convite recusado");
-        navigate("/entrar");
+        navigate("/entrar" + destinationQuery);
       } else if (mode === "request-reset") {
         await authRequest("request-password-reset", { email: field("email"), redirectTo: "/redefinir-senha" });
         setMessage("Se a conta estiver habilitada, o código ficará disponível no canal de recuperação.");

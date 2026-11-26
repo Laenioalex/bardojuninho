@@ -1,14 +1,20 @@
 import Link from "next/link";
+import { AccessLayout } from "../access-layout";
 import { IdentityForm } from "../identity-forms";
+import { adminDestination } from "../admin-destinations";
 
-export default function SignInPage() {
+export default async function SignInPage({ searchParams }: { searchParams: Promise<{ destino?: string }> }) {
+  const destination = adminDestination((await searchParams).destino);
+  const invitePath = destination ? "/convite?destino=" + encodeURIComponent(destination.path) : "/convite";
   return (
-    <main className="container identity-page">
-      <Link href="/">Bar do Juninho FC</Link>
-      <h1>Entrar</h1>
-      <IdentityForm mode="login" />
-      <p><Link href="/recuperar-senha">Esqueci minha senha</Link></p>
-      <p><Link href="/convite">Tenho um convite</Link></p>
-    </main>
+    <AccessLayout title="Entrar" links={
+      <>
+        <Link href="/recuperar-senha">Esqueci minha senha</Link>
+        <Link href={invitePath}>Tenho um convite</Link>
+      </>
+    }>
+      {destination && <p>Acesso a {destination.label} exige uma conta administrativa com verificação em duas etapas.</p>}
+      <IdentityForm mode="login" destination={destination?.path} />
+    </AccessLayout>
   );
 }

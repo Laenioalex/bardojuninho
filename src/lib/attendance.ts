@@ -10,7 +10,7 @@ type Choice = { id: string; label: string };
 type Match = { id: string; opponent: string; starts_at: Date; venue: string; open: boolean; match_status: keyof typeof statusLabels };
 type Invitation = Match & { response: ResponseStatus; version: number; responded_at: Date | null };
 type Totals = { goals: number; assists: number; yellow: number; red: number };
-type Ranking = Choice & Totals;
+type Ranking = Choice & Totals & { position: string | null };
 
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const openMatch = "m.status = 'confirmed' AND m.starts_at > clock_timestamp()";
@@ -61,6 +61,21 @@ export async function athleteDashboard(requestHeaders: Headers, season: string) 
   return { athlete, invitations: invitations.rows, stats: totals.rows[0], seasons: availableSeasons.rows };
 }
 
+async function athleteRanking(season: string) {
+  const { rows } = await database().query<Ranking>(`SELECT a.person_id AS id, coalesce(a.sporting_name, p.name) AS label, a.position, ${countEvents}
+    FROM club_athlete a JOIN club_person p ON p.id = a.person_id ${finalizedEvents}
+    WHERE ($1::uuid IS NULL OR m.season_id = $1)
+    GROUP BY a.person_id, a.sporting_name, p.name ORDER BY goals DESC, assists DESC, label, id`,
+    [uuid.test(season) ? season : null]);
+  return rows;
+}
+
+export async function scoringAdmin(requestHeaders: Headers, season: string) {
+  if (!await administrator(requestHeaders)) return null;
+  const [ranking, availableSeasons] = await Promise.all([athleteRanking(season), seasons()]);
+  return { scorers: ranking.filter(({ goals }) => goals > 0), seasons: availableSeasons };
+}
+
 export async function attendanceAdmin(requestHeaders: Headers, season: string) {
   if (!await administrator(requestHeaders)) return null;
   const db = database();
@@ -76,14 +91,10 @@ export async function attendanceAdmin(requestHeaders: Headers, season: string) {
       FROM club_invitation i JOIN club_athlete a ON a.person_id = i.athlete_id
       JOIN club_person p ON p.id = a.person_id ORDER BY athlete, i.id`,
     ),
-    db.query<Ranking>(`SELECT a.person_id AS id, coalesce(a.sporting_name, p.name) AS label, ${countEvents}
-      FROM club_athlete a JOIN club_person p ON p.id = a.person_id ${finalizedEvents}
-      WHERE ($1::uuid IS NULL OR m.season_id = $1)
-      GROUP BY a.person_id, a.sporting_name, p.name ORDER BY goals DESC, assists DESC, label, id`,
-      [uuid.test(season) ? season : null]),
+    athleteRanking(season),
     seasons(),
   ]);
-  return { matches: matches.rows, athletes: athletes.rows, invitations: invitations.rows, ranking: ranking.rows, seasons: availableSeasons };
+  return { matches: matches.rows, athletes: athletes.rows, invitations: invitations.rows, ranking, seasons: availableSeasons };
 }
 
 async function lockOpenMatch(client: PoolClient, matchId: string) {

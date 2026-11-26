@@ -3,15 +3,19 @@ import "server-only";
 import type { PoolClient } from "pg";
 import { administrator } from "./access";
 import { database, transaction } from "./db";
+import { brazilianStates } from "./locations";
 
 type Status = "scheduled" | "confirmed" | "postponed" | "cancelled" | "finalized";
 type Choice = { id: string; label: string };
 type PublicMatch = {
   id: string; starts_at: Date; venue: string; club_is_home: boolean; status: Status;
-  home_score: number | null; away_score: number | null; season: string; opponent: string;
+  home_score: number | null; away_score: number | null; season: string; opponent: string; opponent_id: string;
+  venue_state: string | null; venue_city: string | null; venue_neighborhood: string | null;
+  opponent_state: string | null; opponent_city: string | null; opponent_neighborhood: string | null;
+  club_shots: number | null; club_saves: number | null; club_fouls: number | null;
 };
 type Match = PublicMatch & {
-  season_id: string; opponent_id: string; local_start: string; published_at: Date | null; version: number;
+  season_id: string; local_start: string; published_at: Date | null; version: number; referee: string | null;
 };
 type Event = { id: string; match_id: string; kind: string; athlete: string; assistant: string | null; minute: number | null };
 type Audit = {
@@ -29,9 +33,24 @@ export const matchDate = new Intl.DateTimeFormat("pt-BR", {
   dateStyle: "medium", timeStyle: "short", timeZone: "America/Sao_Paulo",
 });
 
+const matchMonthId = new Intl.DateTimeFormat("sv-SE", {
+  year: "numeric", month: "2-digit", timeZone: "America/Sao_Paulo",
+});
+
+export const matchMonthLabel = new Intl.DateTimeFormat("pt-BR", {
+  year: "numeric", month: "long", timeZone: "America/Sao_Paulo",
+});
+
+export function matchMonth(date: Date) {
+  return matchMonthId.format(date);
+}
+
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const publicFields = `m.id, m.starts_at, m.venue, m.club_is_home, m.status,
-  m.home_score, m.away_score, s.label AS season, o.name AS opponent`;
+  m.home_score, m.away_score, s.label AS season, o.name AS opponent, m.opponent_id,
+  m.venue_state, m.venue_city, m.venue_neighborhood,
+  m.club_shots, m.club_saves, m.club_fouls,
+  o.state AS opponent_state, o.city AS opponent_city, o.neighborhood AS opponent_neighborhood`;
 const matchTables = `FROM club_match m JOIN club_season s ON s.id = m.season_id
   JOIN club_opponent o ON o.id = m.opponent_id`;
 
@@ -75,7 +94,8 @@ export async function adminMatches(requestHeaders: Headers) {
   if (!await administrator(requestHeaders)) return null;
   const db = database();
   const [matches, seasons, opponents, athletes, events, audit] = await Promise.all([
-    db.query<Match>(`SELECT ${publicFields}, m.season_id, m.opponent_id, m.version, m.published_at,
+    db.query<Match & { started: boolean }>(`SELECT ${publicFields}, m.season_id, m.version, m.published_at, m.referee,
+      m.starts_at <= now() AS started,
       to_char(m.starts_at AT TIME ZONE 'America/Sao_Paulo', 'YYYY-MM-DD"T"HH24:MI') AS local_start
       ${matchTables} ORDER BY m.starts_at DESC, m.id`),
     db.query<Choice>("SELECT id, label FROM club_season WHERE NOT archived ORDER BY starts_on DESC, label"),
@@ -114,7 +134,13 @@ async function schedule(client: PoolClient, id: string, current: Match | undefin
   const opponentId = field(data, "opponent");
   const start = field(data, "starts_at");
   const venue = field(data, "venue");
+  const state = data.has("venue_state") ? field(data, "venue_state") : current?.venue_state;
+  const city = data.has("venue_city") ? field(data, "venue_city") : current?.venue_city;
+  const neighborhood = data.has("venue_neighborhood") ? field(data, "venue_neighborhood") : current?.venue_neighborhood;
+  const referee = data.has("referee") ? field(data, "referee") : current?.referee;
   const side = field(data, "side");
+  if ((state && !brazilianStates.includes(state)) || (city?.length ?? 0) > 100 ||
+      (neighborhood?.length ?? 0) > 100 || (referee?.length ?? 0) > 120) return false;
   if (!uuid.test(seasonId) || !uuid.test(opponentId) || !venue || venue.length > 140 ||
       (side !== "home" && side !== "away") || !/^(?!0000)\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(start)) return false;
   const parsed = new Date(start + "Z");
@@ -131,12 +157,14 @@ async function schedule(client: PoolClient, id: string, current: Match | undefin
     [start, seasonId, opponentId, current?.season_id ?? null, current?.opponent_id ?? null],
   );
   if (!options.rows[0]) return false;
-  const params = [id, seasonId, opponentId, options.rows[0].starts_at, venue, side === "home"];
+  const params = [id, seasonId, opponentId, options.rows[0].starts_at, venue, side === "home",
+    state || null, city || null, neighborhood || null, referee || null];
   const updated = current
     ? await client.query(`UPDATE club_match SET season_id = $2, opponent_id = $3, starts_at = $4,
-        venue = $5, club_is_home = $6 WHERE id = $1`, params)
-    : await client.query(`INSERT INTO club_match (id, season_id, opponent_id, starts_at, venue, club_is_home)
-        VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING`, params);
+        venue = $5, club_is_home = $6, venue_state = $7, venue_city = $8, venue_neighborhood = $9, referee = $10 WHERE id = $1`, params)
+    : await client.query(`INSERT INTO club_match (id, season_id, opponent_id, starts_at, venue, club_is_home,
+          venue_state, venue_city, venue_neighborhood, referee)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT DO NOTHING`, params);
   return Boolean(updated.rowCount);
 }
 
@@ -162,6 +190,15 @@ async function changeMatch(client: PoolClient, current: Match, operation: string
     return true;
   }
   if (status !== "confirmed" && status !== "finalized") return false;
+  if (operation === "metrics") {
+    if (current.starts_at.valueOf() > Date.now()) return false;
+    const keys = ["club_shots", "club_saves", "club_fouls"] as const;
+    const raw = keys.map((key) => data.has(key) ? field(data, key) : String(current[key] ?? ""));
+    const values = raw.map(naturalNumber);
+    if (values.some((value, index) => value === null && raw[index])) return false;
+    await client.query("UPDATE club_match SET club_shots = $2, club_saves = $3, club_fouls = $4 WHERE id = $1", [id, ...values]);
+    return true;
+  }
   if (operation === "score") {
     if (current.starts_at.valueOf() > Date.now()) return false;
     const home = naturalNumber(field(data, "home_score"));

@@ -1,7 +1,6 @@
+import { adminNavigationDenied, adminPageHeaders } from "../admin-navigation";
+import { AdminFrame } from "../admin-frame";
 import { randomUUID } from "node:crypto";
-import Link from "next/link";
-import { headers } from "next/headers";
-import { notFound } from "next/navigation";
 import { communicationAdmin } from "../../../lib/communication";
 import { templateVariables } from "../../../lib/communication-text";
 import { communicationForm,openWhatsAppForm } from "./actions";
@@ -11,13 +10,12 @@ function Operation({kind}:{kind:string}) {
 }
 
 export default async function CommunicationPage({searchParams}:{searchParams:Promise<{salvo?:string;erro?:string}>}) {
-  const view = await communicationAdmin(await headers());
-  if (!view) notFound();
+  const requestHeaders = await adminPageHeaders();
+  const view = await communicationAdmin(requestHeaders);
+  if (!view) return adminNavigationDenied(requestHeaders, "comunicados");
   const {salvo,erro} = await searchParams;
   return (
-    <main className="container identity-page">
-      <Link href="/conta">Minha conta</Link>
-      <h1>Comunicação do clube</h1>
+    <AdminFrame section="comunicados" title="Comunicação do clube">
       {salvo === "1" && <p role="status">Registro concluído.</p>}
       {erro === "1" && <p role="alert">Confira os campos, destinatários, variáveis e consentimentos.</p>}
       <details><summary>Criar modelo</summary>
@@ -84,6 +82,6 @@ export default async function CommunicationPage({searchParams}:{searchParams:Pro
       <ul className="match-list">{view.templates.map((item)=><li key={item.id}>
         <h3>{item.name}</h3><p className="notice-body">{item.body}</p>
       </li>)}</ul>
-    </main>
+    </AdminFrame>
   );
 }

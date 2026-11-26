@@ -1,12 +1,10 @@
-import Link from "next/link";
+import { AccessLayout } from "../access-layout";
 import { IdentityForm } from "../identity-forms";
 
 export default function ResetPage() {
   return (
-    <main className="container identity-page">
-      <Link href="/recuperar-senha">Solicitar outro código</Link>
-      <h1>Redefinir senha</h1>
+    <AccessLayout title="Redefinir senha" back={{ href: "/recuperar-senha", label: "Solicitar outro código" }}>
       <IdentityForm mode="reset" />
-    </main>
+    </AccessLayout>
   );
 }

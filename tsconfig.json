@@ -30,7 +30,9 @@
     "scripts/**/*.ts",
     "tests/**/*.ts",
     ".next/types/**/*.ts",
-    ".next/dev/types/**/*.ts"
+    ".next/dev/types/**/*.ts",
+    ".next/local-preview-build/types/**/*.ts",
+    ".next/local-preview-build/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"
