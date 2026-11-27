@@ -40,7 +40,7 @@ export default async function InicioBar() {
   const zap = cfg.bar_whatsapp ? linkWhatsapp(cfg.bar_whatsapp, "Oi, Juninho! Vim pelo site 😄") : null;
   const letreiro = destaques.length
     ? destaques.map((d) => d.nome)
-    : [...categorias.map((c) => c.nome), "Cerveja gelada", "Sinuca", "Bocha de carpete", "Eventos", "Futebol"];
+    : [...categorias.map((c) => c.nome), "Cerveja gelada", "Sinuca", "Bocha de carpete", "Reservas", "Futebol"];
 
   return (
     <>
