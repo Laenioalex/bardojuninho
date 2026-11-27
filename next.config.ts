@@ -21,7 +21,8 @@ const csp = [
 const nextConfig: NextConfig = {
   output: "standalone", // formato que a Hostinger usa para rodar o app Node.js
   poweredByHeader: false, // não anuncia "X-Powered-By: Next.js"
-  experimental: { serverActions: { bodySizeLimit: "5mb" } },
+  // hospedagem compartilhada limita processos/threads: build com um único trabalhador (ver scripts/build.mjs)
+  experimental: { serverActions: { bodySizeLimit: "5mb" }, cpus: 1, workerThreads: false, webpackBuildWorker: false },
   async headers() {
     return [
       {
