@@ -1,125 +1,102 @@
-# Bar do Juninho FC — pacote mestre de especificação e governança para Codex
+# Bar do Juninho
 
-**Versão da especificação:** 1.0 (17/11/2026) — conceito inicial; não é software implementado.
+Site do **Bar do Juninho** (Rio Maina, Criciúma, SC): cardápio, reservas, sinuca, bocha de carpete, horários e localização.
+Inclui o site do time **Bar do Juninho FC** em `/time`: agenda, resultados, elenco e estatísticas automáticas.
+Um único admin cuida dos dois, separado em blocos **Bar** e **Time**.
 
-Este pacote orienta um **novo site-app/PWA** para Bar do Juninho FC, inspirado apenas conceitualmente nos prints do Bar Central FC Manager e com identidade própria. Inclui a imagem original fornecida, requisitos esportivos, controle de acesso, financeiro, prestação de contas, comunicação WhatsApp e regras de trabalho para agentes.
+**Stack:** Next.js 16 · React 19 · Tailwind 4 · Drizzle ORM · MySQL/MariaDB (o mesmo da Hostinger).
 
-## Uso recomendado
-1. Crie um repositório/pasta **separado** para o Bar do Juninho FC. Se já existir código, **não o sobrescreva**; compare arquivos primeiro e preserve o histórico.
-2. Coloque o conteúdo deste pacote na raiz do repositório. `AGENTS.md` deve ficar na raiz. O escudo original está em `assets/`.
-3. Leia `AGENTS.md` e `PROMPT-INICIAL-CODEX.md`.
-4. Inicie conversa com Codex na raiz e cole integralmente `PROMPT-INICIAL-CODEX.md`.
-5. Exija resultado da **Sprint 00 somente leitura**, confira diagnóstico, aprove decisões necessárias e **só então** autorize Sprint 01.
-6. Durante implementação, usar uma sprint por vez e auditar o relatório em `templates/RELATORIO-SPRINT.md`.
+## Rodar localmente
 
-## Fundação local
+Requisitos: Node 20.9+ e Docker.
 
-Use Node.js 24 LTS e npm. Na raiz do projeto, execute:
-
-```sh
-npm ci
-npm run dev
+```bash
+npm install
+cp .env.example .env              # gere um SESSION_SECRET (veja o comentário no arquivo)
+npm run db:up                     # sobe o MariaDB local na porta 3308
+npm run db:migrar                 # cria as tabelas (aplica drizzle/*.sql)
+npm run admin:create -- voce@email.com "Seu Nome" "uma-senha-forte"
+npm run db:seed                   # OPCIONAL: jogos e jogadores fictícios
+npm run db:seed-financeiro        # OPCIONAL: caixa e mensalidades fictícios
+npm run cardapio:inicial          # cria as categorias do cardápio (Espetipão, Espetinho, Porções, Janta, Hambúrguer, Bebidas)
+npm run dev                       # http://localhost:3000  ·  admin em /admin
 ```
 
-Abra o endereço local informado pelo Next.js. Antes de revisar uma mudança, execute `npm run lint`, `npm run typecheck` e `npm run build`.
+Verificações: `npm test` (estatísticas, financeiro e horários do bar), `npm run typecheck`, `npm run lint`, `npm run build`.
 
-A Hostinger é o destino futuro de hospedagem. A escolha do plano e a configuração de publicação serão definidas antes da homologação. Consulte o [ADR da fundação](docs/adr/0001-stack-fundacao.md).
+## Como funciona
 
-## Identidade em desenvolvimento
+| Área | Endereço | O que tem |
+|---|---|---|
+| Bar | `/` | Página animada do bar: “aberto agora”, atrações, destaques do cardápio, eventos, galeria, horários e mapa |
+| | `/cardapio` | Cardápio por categoria, com preço, foto, “indisponível hoje” e botão de pedir pelo WhatsApp |
+| | `/reservas` | Pedido de reserva (mesa, sinuca, bocha, aniversário): monta a mensagem e abre o WhatsApp do bar (nada fica salvo) |
+| Time | `/time` | Próximo jogo com contagem regressiva, último resultado, forma, destaques e marcos próximos |
+| | `/time/jogos`, `/time/jogos/[id]` | Calendário por temporada; súmula, crônica, quem jogou e retrospecto |
+| | `/time/elenco`, `/time/elenco/[id]` | Elenco por posição; perfil com números por temporada, conquistas, parcerias e aproveitamento com e sem o jogador |
+| | `/time/estatisticas` | Rankings, gráficos, recordes, duplas, mandante × visitante, desempenho por campo e por adversário, disciplina |
+| | `/time/adversarios/[id]` | Confronto direto e quem mais marcou contra cada time |
+| | `/confirmar/[token]` | Link pessoal da convocação: o jogador confirma sem senha |
+| Admin | `/admin` | Pendências (jogo sem súmula), confirmações, suspensos e pendurados, aniversariantes |
+| | `/admin/bar/...` | **Cardápio** (categorias, itens, destaque, “acabou”), **Informações e horários**, **Galeria**. Administrador do bar e admin geral. |
+| | `/admin/financeiro` | **Caixa** (entradas, saídas, saldo, gráfico de 6 meses) e **Mensalidades** (gerar o mês, Pagou/Desfazer/Isentar, quem está devendo, cobrança pronta no WhatsApp com PIX). Só administradores. |
+| | `/admin/partidas/[id]` | Abas **Convocação** (com mensagens prontas para o WhatsApp), **Súmula** (pelo celular) e **Dados do jogo** |
 
-- Aplique `db/migrations/0001-identidade.sql` uma vez em um PostgreSQL local vazio e dedicado ao projeto.
-- Defina `DATABASE_URL` para esse banco em loopback, `BETTER_AUTH_URL` para a URL local do app e `BETTER_AUTH_SECRET` com um segredo aleatório de pelo menos 32 caracteres. Mantenha valores fora do Git. Ao executar o comando administrativo, exporte essas variáveis na sessão local.
-- Execute `npm run dev -- --hostname 127.0.0.1`. A página de entrada fica em `/entrar`.
-- Em ambiente isolado, execute `npm run identity:first-admin -- <email>` para gerar o primeiro convite. Use o código em `/convite` e configure o aplicativo autenticador em `/conta`. Trate o código de convite e os códigos de recuperação do autenticador como credenciais.
-- Para simular a entrega de recuperação, use uma conta fictícia e consulte o código na tabela local `identity_local_mail` por destinatário. O código expira após 15 minutos. A entrega externa requer aprovação e configuração antes da publicação.
-- Para rodar `npm run test:identity`, use um PostgreSQL descartável em loopback com banco vazio `bar_juninho_identity_test`. O teste aplica a migração e cria os próprios registros fictícios.
+As estatísticas ficam em `src/lib/stats.ts`. São funções puras e testadas, e tudo é derivado das súmulas: nada é digitado duas vezes.
 
-Consulte o [ADR de identidade](docs/adr/0002-identidade-e-acesso.md).
+## Publicar na Hostinger (plano Business, Node.js)
 
-## Cadastros internos em desenvolvimento
+Um único app serve tudo: o bar em `/`, o time em `/time` e o painel em `/admin`. **Não precisa de subdomínio.**
 
-Após a migração de identidade, aplique `db/migrations/0002-cadastros.sql` no mesmo PostgreSQL local de desenvolvimento. Um administrador com MFA encontra os cadastros em `/admin/cadastros`. Vincule uma pessoa a uma conta de usuário comum para que ela veja seus dados em `/conta`.
+1. **Banco:** hPanel → Bancos de dados → MySQL. Crie o banco e o usuário (senha forte). Anote host, nome, usuário e senha.
+2. **Código no GitHub:** suba esta branch para um repositório **privado**.
+3. **App:** hPanel → Websites → Adicionar site → **Node.js web app** → GitHub → escolha o repositório e o domínio `bardojuninho.com.br`.
+   Configurações detectadas: tipo `next`, build `npm run build`, saída `.next`, Node 22 ou 24.
+4. **Variáveis de ambiente** (na etapa de revisão):
+   - `DATABASE_URL=mysql://USUARIO:SENHA@HOST:3306/BANCO`
+   - `SESSION_SECRET=` um segredo novo (gere com `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`)
+   - `SITE_URL=https://bardojuninho.com.br`
+5. **SSL:** ative o certificado gratuito e “Forçar HTTPS”.
+6. **Criar as tabelas e o primeiro acesso** (uma vez só). Pelo seu PC: hPanel → Bancos de dados → **MySQL remoto** → libere o seu IP. Depois, num terminal na pasta do projeto, use a `DATABASE_URL` de produção só nestes comandos:
+   ```bash
+   DATABASE_URL="mysql://USUARIO:SENHA@HOST_REMOTO:3306/BANCO" npx tsx scripts/migrar.ts
+   DATABASE_URL="mysql://USUARIO:SENHA@HOST_REMOTO:3306/BANCO" npx tsx scripts/cardapio-inicial.ts
+   DATABASE_URL="mysql://USUARIO:SENHA@HOST_REMOTO:3306/BANCO" npx tsx scripts/create-admin.ts seu@email.com "Seu Nome" "uma-frase-forte-aqui"
+   ```
+   Depois, remova o seu IP do MySQL remoto.
+7. **Primeiro acesso:** entre em `https://bardojuninho.com.br/admin` com o e-mail e a senha do passo 6. Em **Configurações → Quem pode administrar**, crie o acesso **Administrador do bar** para o Juninho (ele troca a senha no primeiro login).
+8. **Backup:** confira se o backup automático do banco está ativado.
 
-Crie as categorias de vínculo conforme a necessidade do clube. A data de encerramento é o primeiro dia fora do vínculo anterior. As mudanças preservam os períodos já registrados.
+> Nunca rode os scripts de demonstração (`db:seed`, `db:seed-financeiro`) em produção. Eles são bloqueados quando `NODE_ENV=production`.
 
-Para executar `npm run test:registry`, use um PostgreSQL descartável em loopback com banco vazio `bar_juninho_registry_test`. O teste aplica as duas migrações e cria registros fictícios.
+## Versão anterior
 
-Consulte o [ADR de cadastros](docs/adr/0003-cadastros-estruturais.md).
+O código feito antes desta reconstrução está guardado na branch `arquivo-gpt`.
 
-## Partidas e resultados em desenvolvimento
+## Quem acessa o quê
 
-Aplique `db/migrations/0003-partidas.sql` após as migrações de identidade e cadastros. Um administrador com MFA pode agendar em `/admin/partidas`, confirmar e publicar jogos, registrar a súmula interna e corrigir resultados com justificativa. Cadastre temporada e adversário primeiro. O portal exibe jogos publicados e filtra por temporada.
+| Papel | Pode mexer em |
+|---|---|
+| **Administrador geral** | Tudo: bar, time, financeiro, acessos e configurações |
+| **Administrador do bar** | Cardápio, preços, fotos, horários, galeria e textos do bar |
+| **Editor do time** | Partidas, súmulas, convocação, jogadores, adversários, locais e competições |
 
-O retrospecto usa somente resultados finalizados e publicados. A home funciona com estados vazios quando `DATABASE_URL` estiver ausente. Use `MATCHES_DEMO=1` apenas em uma instância local com banco de demonstração, para sinalizar dados fictícios.
+O administrador geral cria os acessos em **Configurações → Quem pode administrar**. Cada pessoa troca a própria senha em Configurações → Segurança.
 
-Para `npm run test:matches`, use um PostgreSQL descartável em loopback com banco vazio `bar_juninho_matches_test`. O teste aplica as três migrações.
+## Segurança
 
-## Convocações e área do atleta em desenvolvimento
+O que o sistema já faz:
+- **Senhas** guardadas com bcrypt (custo 12); mínimo de 10 caracteres; senhas comuns são recusadas.
+- **Limite de tentativas:** 5 senhas erradas na mesma conta (ou 20 no mesmo endereço) bloqueiam o login por 15 minutos.
+- **Histórico de acessos** em Configurações → Segurança: quem entrou, quando, de onde e de qual aparelho. Tentativas erradas aparecem em vermelho.
+- **Sessões revogáveis:** trocar a senha desconecta os outros aparelhos; o botão “Desconectar todos os aparelhos” derruba todas as sessões; desativar um acesso tira a pessoa na hora. A sessão expira em 14 dias.
+- **Toda ação do painel confere o login no servidor**, e o bar e o financeiro exigem o papel `admin`.
+- **Cabeçalhos de segurança:** CSP, anti-clickjacking (o painel não pode ser embutido em outro site), HSTS, nosniff; o painel fica fora do Google.
+- Banco protegido contra SQL injection (consultas parametrizadas) e páginas protegidas contra injeção de código (React escapa os textos; o estatuto não aceita HTML).
 
-Aplique `db/migrations/0004-convocacoes.sql` depois da migração de partidas. Um administrador com MFA convoca atletas para jogos confirmados e acompanha as respostas em `/admin/convocacoes`. Atletas com conta vinculada consultam e respondem às próprias convocações em `/atleta` até o início do jogo. A mesma tela mostra estatísticas próprias de súmulas finalizadas.
-
-Para `npm run test:attendance`, use um PostgreSQL descartável em loopback com banco vazio `bar_juninho_attendance_test`. O teste aplica as quatro migrações.
-
-## Financeiro local
-
-Aplique `db/migrations/0005-financeiro.sql` após as demais migrações. Com as variáveis locais exportadas na sessão, use `npm run finance:permission -- <email> treasury grant` ou `approver grant` para atribuir uma permissão a uma conta ativa. Use `revoke` para revogá-la. A conta deverá entrar novamente e configurar MFA em `/conta`.
-
-O financeiro fica em `/financeiro`. Cadastre contas e categorias antes dos títulos. Informe valores como `1234,56`. A aprovação de despesa exige pessoa distinta do criador. As transferências registram movimentações entre contas cadastradas.
-
-Para `npm run test:finance`, use um PostgreSQL descartável em loopback com banco vazio `bar_juninho_finance_test`. O teste aplica identidade e financeiro. Consulte o [ADR financeiro](docs/adr/0006-financeiro-fundacional.md).
-
-## Mensalidades e conferências
-
-Aplique `db/migrations/0006-mensalidades.sql` depois das migrações anteriores. A tesouraria com MFA configura regras e gera cobranças em `/financeiro/mensalidades`. Informe valor, mês inicial de vigência, dia do vencimento entre 1 e 28 e política para vínculos parciais. O mês de referência identifica a cobrança do vínculo. Cada nova vigência preserva os títulos emitidos.
-
-A conferência registra o saldo observado e a diferença para o saldo acumulado do sistema até a data escolhida. Se houver novos lançamentos com efeito no período já conferido, a tela pede nova conferência. Os recibos internos ficam nas baixas em `/financeiro`.
-
-Para `npm run test:monthly`, use um PostgreSQL descartável em loopback com banco vazio `bar_juninho_monthly_test`.
-
-## Prestação de contas
-
-Aplique `db/migrations/0007-prestacoes.sql` após as migrações anteriores. Em `/financeiro/prestacoes`, a tesouraria prepara um período em base de caixa e escolhe os destinatários entre contas com vínculo vigente. Uma pessoa com permissão de aprovação, distinta de quem preparou, revisa e aprova a versão e depois confirma sua publicação.
-
-Os destinatários consultam `/prestacoes` com a própria sessão e usam o botão de impressão para salvar em PDF. Nomes das contas e observações internas ficam restritos aos operadores financeiros. Alteração dos lançamentos antes da publicação exige uma nova versão. Retificações preservam as versões históricas.
-
-Para `npm run test:statements`, use PostgreSQL descartável em loopback com banco vazio `bar_juninho_statements_test`. O teste aplica as migrações necessárias e usa contas fictícias.
-
-## Comunicação manual
-
-Aplique `db/migrations/0008-comunicacao.sql`. Cada conta consulta os próprios avisos e registra ou revoga consentimento para WhatsApp em `/comunicados`. A administração com MFA cria modelos e comunicados para destinatários explícitos em `/admin/comunicados`.
-
-Um modelo aceita `{nome}`, `{data}`, `{local}`, `{adversario}`, `{vencimento}`, `{valor}` e `{periodo}`. Os valores devem ser preenchidos pelo operador. A preparação exige autorização do destinatário. O botão de abertura verifica a autorização novamente e abre o link suportado pelo WhatsApp. O operador confirma o envio no aplicativo externo. A trilha registra preparado e aberto.
-
-Para `npm run test:communication`, use PostgreSQL descartável em loopback com banco vazio `bar_juninho_communication_test`. O teste usa números fictícios e verifica somente a construção dos links.
-
-## Conteúdo
-- `AGENTS.md`: regras invariantes e segurança do agente.
-- `PROMPT-INICIAL-CODEX.md`: instrução inicial de auditoria, sem escrita.
-- `docs/00-LEIA-PRIMEIRO.md`: onboarding e disciplina operacional.
-- `docs/01-VISAO-E-ESCOPO.md`: produto, personas, jornadas e prioridades.
-- `docs/02-ARQUITETURA-E-DADOS.md`: domínios, modelo conceitual, APIs e migrations.
-- `docs/03-REQUISITOS-FUNCIONAIS.md`: RFs rastreáveis.
-- `docs/04-SEGURANCA-E-PERMISSOES.md`: RBAC e privacidade.
-- `docs/05-FINANCEIRO-E-PRESTACAO.md`: precisão, saldos, baixa, estorno, fechamento e transparência.
-- `docs/06-UX-E-DESIGN.md`: telas, marca, UX mobile e PWA.
-- `docs/07-QUALIDADE-TESTES.md`: casos nomeados e gates.
-- `docs/08-OPERACAO-DEPLOY.md`: ambientes, backup, release e incidentes.
-- `docs/09-BACKLOG-SPRINTS.md`: plano progressivo Sprint 00–10.
-- `docs/10-MCP-SKILLS-AGENTES.md`: funções especializadas, MCP e controles.
-- `docs/11-CONTROLE-DE-MUDANCAS.md`: níveis de risco e mudanças aprovadas.
-- `docs/DECISOES-PENDENTES.md`: parâmetros ainda não definidos.
-- `.agents/skills/*/SKILL.md`: 5 skills portáveis de leitura e verificação.
-- `templates/*`: relatório e solicitação de mudança.
-- `assets/escudo-original-bar-do-juninho.jpeg`: **arquivo original do usuário, não modificar**.
-
-## Garantias e limites
-Arquivos de governança reduzem desvios, mas **não impedem tecnicamente todas as ações de um agente**. É necessário combinar com sandbox, aprovações, branch protection, permissões mínimas, backups e revisão humana. As skills são arquivos de instrução, não executáveis nem integrações MCP instaladas. Comandos e versões do Codex variam; sempre confirmar nas docs oficiais.
-
-## Referências técnicas verificadas
-- https://developers.openai.com/cookbook/examples/codex/iterating-development-workflows-with-codex
-- https://developers.openai.com/resources/docs-mcp
-- https://developers.openai.com/blog/rethinking-skills-and-prompts-for-gpt-6-astra
-- https://developers.openai.com/pt-BR/docs/sandboxing
-- https://developers.openai.com/api/docs/guides/tools-skills
-
-**Observação:** sem acesso ao código real do projeto, nenhuma decisão arquitetural foi validada nem atividade de desenvolvimento executada.
+O que fazer ao publicar na Hostinger:
+1. Ativar o **SSL gratuito** e forçar HTTPS no hPanel; usar `SITE_URL=https://...`.
+2. Gerar um **`SESSION_SECRET` novo** e longo (nunca reutilizar o de desenvolvimento).
+3. Usar **senhas fortes** para o banco e para cada admin; um acesso por pessoa (nada de senha compartilhada).
+4. Manter o **backup automático** do banco ativado.
+5. Rodar `npm audit` de vez em quando e atualizar as dependências.

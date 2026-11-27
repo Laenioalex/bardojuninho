@@ -1,0 +1,16 @@
+# Banco local de desenvolvimento (MariaDB, o mesmo motor da Hostinger)
+services:
+  db:
+    image: mariadb:10.11
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: bardojuninho
+      MARIADB_USER: bardojuninho
+      MARIADB_PASSWORD: bardojuninho
+      MARIADB_ROOT_PASSWORD: root-local
+    ports:
+      - "127.0.0.1:3308:3306"
+    volumes:
+      - dbdata:/var/lib/mysql
+volumes:
+  dbdata:

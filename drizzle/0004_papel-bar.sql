@@ -1,0 +1,1 @@
+ALTER TABLE `admins` MODIFY COLUMN `papel` enum('admin','editor','bar') NOT NULL DEFAULT 'editor';

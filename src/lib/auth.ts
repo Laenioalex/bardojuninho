@@ -1,74 +1,129 @@
 import "server-only";
+import { cookies, headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { SignJWT, jwtVerify } from "jose";
+import bcrypt from "bcryptjs";
+import { and, eq, gte, sql } from "drizzle-orm";
+import { db, schema } from "@/lib/db";
+import { agoraLocal } from "@/lib/format";
+import { JANELA_MIN, decidirBloqueio, ipDoCliente } from "@/lib/seguranca";
 
-import { betterAuth } from "better-auth";
-import { APIError, createAuthMiddleware } from "better-auth/api";
-import { twoFactor } from "better-auth/plugins/two-factor";
-import { database } from "./db";
+const COOKIE = "bdj_sessao";
+const DURACAO_DIAS = 14;
 
-function configureAuth() {
-  const baseURL = process.env.BETTER_AUTH_URL;
-  const secret = process.env.BETTER_AUTH_SECRET;
-  if (!baseURL || !["127.0.0.1", "localhost"].includes(new URL(baseURL).hostname) || !secret || secret.length < 32) {
-    throw new Error("Configure BETTER_AUTH_URL local e BETTER_AUTH_SECRET com pelo menos 32 caracteres.");
-  }
+function chave() {
+  const s = process.env.SESSION_SECRET;
+  if (!s || s.length < 32) throw new Error("SESSION_SECRET ausente ou curto (mínimo 32 caracteres).");
+  return new TextEncoder().encode(s);
+}
 
-  return betterAuth({
-    appName: "Bar do Juninho FC",
-    baseURL,
-    secret,
-    database: database(),
-    hooks: {
-      before: createAuthMiddleware(async (ctx) => {
-        if (ctx.path.startsWith("/two-factor/verify-") && ctx.body?.trustDevice === true) {
-          throw new APIError("BAD_REQUEST", { message: "Esta configuração exige MFA a cada novo login." });
-        }
-      }),
-    },
-    emailAndPassword: {
-      enabled: true,
-      disableSignUp: true,
-      minPasswordLength: 12,
-      resetPasswordTokenExpiresIn: 900,
-      revokeSessionsOnPasswordReset: true,
-      async sendResetPassword({ user, token }) {
-        await database().query(
-          `INSERT INTO identity_local_mail (recipient, reset_token) VALUES ($1, $2)
-           ON CONFLICT (recipient) DO UPDATE SET reset_token = EXCLUDED.reset_token, created_at = now()`,
-          [user.email, token],
-        );
-      },
-    },
-    session: {
-      additionalFields: {
-        mfaVerified: { type: "boolean", required: true, defaultValue: false, input: false, returned: false },
-      },
-    },
-    databaseHooks: {
-      session: {
-        create: {
-          before: async (session, ctx) => {
-            const active = await database().query(
-              'SELECT 1 FROM "user" WHERE id = $1 AND club_status = \'active\'',
-              [session.userId],
-            );
-            if (!active.rowCount) {
-              throw new APIError("UNAUTHORIZED", { message: "Credenciais inválidas." });
-            }
-            const mfaVerified = ctx?.path === "/two-factor/verify-totp" || ctx?.path === "/two-factor/verify-backup-code";
-            return { data: { ...session, mfaVerified } };
-          },
-        },
-      },
-    },
-    rateLimit: { enabled: true, storage: "database" },
-    telemetry: { enabled: false },
-    plugins: [twoFactor()],
+// hash de verdade, usado quando o e-mail não existe: o tempo de resposta fica igual
+let hashFalso: string | null = null;
+const obterHashFalso = () => (hashFalso ??= bcrypt.hashSync(crypto.randomUUID(), 10));
+
+export type Papel = "admin" | "editor" | "bar";
+export type Sessao = { id: number; nome: string; papel: Papel };
+export type ResultadoLogin = { ok: true } | { ok: false; motivo: "credenciais" | "bloqueado" };
+
+async function origem() {
+  const h = await headers();
+  return { ip: ipDoCliente(h.get("x-forwarded-for"), h.get("x-real-ip")), userAgent: (h.get("user-agent") ?? "").slice(0, 200) };
+}
+
+async function gravarCookie(admin: { id: number; nome: string; papel: string; sessaoVersao: number }) {
+  const token = await new SignJWT({ nome: admin.nome, papel: admin.papel, v: admin.sessaoVersao })
+    .setProtectedHeader({ alg: "HS256" })
+    .setSubject(String(admin.id))
+    .setIssuedAt()
+    .setExpirationTime(`${DURACAO_DIAS}d`)
+    .sign(chave());
+  (await cookies()).set(COOKIE, token, {
+    httpOnly: true,
+    sameSite: "lax",
+    // em produção o site roda em https; localmente (http) o cookie seguro seria descartado
+    secure: (process.env.SITE_URL ?? "").startsWith("https://"),
+    path: "/",
+    maxAge: DURACAO_DIAS * 86400,
   });
 }
 
-let auth: ReturnType<typeof configureAuth> | undefined;
+export async function entrar(emailBruto: string, senha: string): Promise<ResultadoLogin> {
+  const email = emailBruto.trim().toLowerCase().slice(0, 190);
+  const { ip, userAgent } = await origem();
+  const desde = agoraLocal(-JANELA_MIN);
 
-export function identityAuth() {
-  auth ??= configureAuth();
-  return auth;
+  // 1) muitas falhas recentes? recusa sem nem conferir a senha
+  const [falhas] = await db
+    .select({
+      email: sql<number>`SUM(${schema.acessosAdmin.email} = ${email})`,
+      ip: sql<number>`SUM(${schema.acessosAdmin.ip} = ${ip})`,
+    })
+    .from(schema.acessosAdmin)
+    .where(and(eq(schema.acessosAdmin.sucesso, false), gte(schema.acessosAdmin.criadoEm, desde)));
+  const registrar = (sucesso: boolean, adminId: number | null = null) =>
+    db.insert(schema.acessosAdmin).values({ email, adminId, ip, userAgent, sucesso, criadoEm: agoraLocal() });
+
+  if (decidirBloqueio({ email: Number(falhas?.email ?? 0), ip: Number(falhas?.ip ?? 0) })) {
+    await registrar(false);
+    return { ok: false, motivo: "bloqueado" };
+  }
+
+  // 2) confere a senha (sempre roda o bcrypt, exista ou não o e-mail)
+  const [admin] = await db.select().from(schema.admins).where(eq(schema.admins.email, email)).limit(1);
+  const ok = await bcrypt.compare(senha, admin?.senhaHash ?? obterHashFalso());
+  if (!admin || !admin.ativo || !ok) {
+    await registrar(false, admin?.id ?? null);
+    return { ok: false, motivo: "credenciais" };
+  }
+
+  await registrar(true, admin.id);
+  await gravarCookie(admin);
+  return { ok: true };
+}
+
+export async function sair() {
+  (await cookies()).delete(COOKIE);
+}
+
+export async function sessaoAtual(): Promise<Sessao | null> {
+  const token = (await cookies()).get(COOKIE)?.value;
+  if (!token) return null;
+  try {
+    const { payload } = await jwtVerify(token, chave(), { algorithms: ["HS256"] });
+    const id = Number(payload.sub);
+    // confere no banco: admin desativado ou sessão revogada perde o acesso na hora
+    const [admin] = await db.select().from(schema.admins).where(eq(schema.admins.id, id)).limit(1);
+    if (!admin || !admin.ativo || payload.v !== admin.sessaoVersao) return null;
+    return { id, nome: admin.nome, papel: admin.papel };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Use em toda página e ação do /admin.
+ * - sem argumento: qualquer pessoa logada
+ * - "editor": área do time · "bar": área do bar · "admin": só o admin geral
+ * O admin geral sempre passa.
+ */
+export async function exigirAdmin(papel?: Papel): Promise<Sessao> {
+  const s = await sessaoAtual();
+  if (!s) redirect("/admin/entrar");
+  if (papel && s.papel !== "admin" && s.papel !== papel) redirect("/admin");
+  return s;
+}
+
+/** Derruba todas as sessões de um admin (troca de senha, "sair de todos", desativação). */
+export async function revogarSessoes(adminId: number) {
+  await db.update(schema.admins).set({ sessaoVersao: sql`${schema.admins.sessaoVersao} + 1` }).where(eq(schema.admins.id, adminId));
+}
+
+/** Depois de revogar as próprias sessões, mantém só este navegador conectado. */
+export async function renovarMinhaSessao(adminId: number) {
+  const [admin] = await db.select().from(schema.admins).where(eq(schema.admins.id, adminId)).limit(1);
+  if (admin) await gravarCookie(admin);
+}
+
+export function hashSenha(senha: string) {
+  return bcrypt.hash(senha, 12);
 }

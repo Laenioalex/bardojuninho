@@ -1,7 +1,8 @@
 {
   "name": "bar-do-juninho-fc",
-  "version": "0.1.0",
+  "version": "2.0.0",
   "private": true,
+  "type": "module",
   "engines": {
     "node": ">=20.9.0"
   },
@@ -10,34 +11,40 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "typecheck": "next typegen && tsc --noEmit",
-    "test:identity": "node --conditions=react-server --import=tsx --test tests/identity.integration.test.ts",
-    "test:registry": "node --conditions=react-server --import=tsx --test tests/registry.integration.test.ts",
-    "test:matches": "node --conditions=react-server --import=tsx --test tests/matches.integration.test.ts",
-    "test:attendance": "node --conditions=react-server --import=tsx --test tests/attendance.integration.test.ts",
-    "test:finance": "node --conditions=react-server --import=tsx --test tests/finance.integration.test.ts",
-    "test:monthly": "node --conditions=react-server --import=tsx --test tests/monthly.integration.test.ts",
-    "test:statements": "node --conditions=react-server --import=tsx --test tests/statements.integration.test.ts",
-    "test:communication": "node --conditions=react-server --import=tsx --test tests/communication.integration.test.ts",
-    "finance:permission": "node --conditions=react-server --import=tsx scripts/finance-permission.ts",
-    "identity:first-admin": "node --conditions=react-server --import=tsx scripts/issue-first-admin.ts"
+    "typecheck": "tsc --noEmit",
+    "db:up": "docker compose up -d db",
+    "db:generate": "drizzle-kit generate",
+    "db:studio": "drizzle-kit studio",
+    "admin:create": "tsx --env-file=.env scripts/create-admin.ts",
+    "db:seed": "tsx --env-file=.env scripts/seed-demo.ts",
+    "test": "tsx --test src/**/*.test.ts",
+    "db:migrar": "tsx --env-file=.env scripts/migrar.ts",
+    "db:seed-financeiro": "tsx --env-file=.env scripts/seed-financeiro-demo.ts",
+    "cardapio:inicial": "tsx --env-file=.env scripts/cardapio-inicial.ts"
   },
   "dependencies": {
-    "better-auth": "1.7.25",
-    "next": "^16.0.0",
-    "pg": "8.23.1",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
-    "server-only": "0.0.1"
+    "bcryptjs": "^3.0.3",
+    "drizzle-orm": "^0.45.4",
+    "jose": "^6.2.18",
+    "lucide-react": "^1.81.0",
+    "mysql2": "^3.24.6",
+    "next": "^16.4.6",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "recharts": "^3.11.1",
+    "server-only": "^0.0.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/node": "^24.0.0",
-    "@types/pg": "8.23.1",
-    "@types/react": "^19.0.0",
-    "@types/react-dom": "^19.0.0",
-    "eslint": "^9.0.0",
-    "eslint-config-next": "^16.0.0",
-    "tsx": "4.23.15",
-    "typescript": "^5.9.0"
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "drizzle-kit": "^0.31.11",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.4.6",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3"
   }
 }

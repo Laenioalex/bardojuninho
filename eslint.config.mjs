@@ -1,9 +1,8 @@
-import { defineConfig, globalIgnores } from "eslint/config";
-import nextVitals from "eslint-config-next/core-web-vitals";
-import nextTypescript from "eslint-config-next/typescript";
+import next from "eslint-config-next";
 
-export default defineConfig([
-  ...nextVitals,
-  ...nextTypescript,
-  globalIgnores([".next/**", "out/**", "next-env.d.ts"]),
-]);
+const config = [
+  { ignores: [".next/**", "node_modules/**", "drizzle/**"] },
+  ...next,
+];
+
+export default config;

@@ -2,4 +2,9 @@
 /.next/
 /out/
 *.tsbuildinfo
-.env*
+.env
+.env*.local
+.env.local-preview
+next-env.d.ts
+/public/uploads/*
+!/public/uploads/.gitkeep
