@@ -7,14 +7,24 @@ import { and, eq, gte, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { agoraLocal } from "@/lib/format";
 import { JANELA_MIN, decidirBloqueio, ipDoCliente } from "@/lib/seguranca";
+import { urlDoSite } from "@/lib/site";
 
 const COOKIE = "bdj_sessao";
 const DURACAO_DIAS = 14;
 
-function chave() {
-  const s = process.env.SESSION_SECRET;
-  if (!s || s.length < 32) throw new Error("SESSION_SECRET ausente ou curto (mínimo 32 caracteres).");
-  return new TextEncoder().encode(s);
+let segredoCache: Uint8Array | null = null;
+
+/** Segredo que assina as sessões: SESSION_SECRET, ou o gerado automaticamente e guardado no banco. */
+async function chave() {
+  if (segredoCache) return segredoCache;
+  let s = process.env.SESSION_SECRET ?? "";
+  if (s.length < 32) {
+    const [linha] = await db.select().from(schema.configuracoes).where(eq(schema.configuracoes.chave, "segredo_sessao")).limit(1);
+    s = linha?.valor ?? "";
+  }
+  if (s.length < 32) throw new Error("Segredo de sessão ausente (o banco foi preparado na inicialização?).");
+  segredoCache = new TextEncoder().encode(s);
+  return segredoCache;
 }
 
 // hash de verdade, usado quando o e-mail não existe: o tempo de resposta fica igual
@@ -36,12 +46,12 @@ async function gravarCookie(admin: { id: number; nome: string; papel: string; se
     .setSubject(String(admin.id))
     .setIssuedAt()
     .setExpirationTime(`${DURACAO_DIAS}d`)
-    .sign(chave());
+    .sign(await chave());
   (await cookies()).set(COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
     // em produção o site roda em https; localmente (http) o cookie seguro seria descartado
-    secure: (process.env.SITE_URL ?? "").startsWith("https://"),
+    secure: urlDoSite().startsWith("https://"),
     path: "/",
     maxAge: DURACAO_DIAS * 86400,
   });
@@ -89,7 +99,7 @@ export async function sessaoAtual(): Promise<Sessao | null> {
   const token = (await cookies()).get(COOKIE)?.value;
   if (!token) return null;
   try {
-    const { payload } = await jwtVerify(token, chave(), { algorithms: ["HS256"] });
+    const { payload } = await jwtVerify(token, await chave(), { algorithms: ["HS256"] });
     const id = Number(payload.sub);
     // confere no banco: admin desativado ou sessão revogada perde o acesso na hora
     const [admin] = await db.select().from(schema.admins).where(eq(schema.admins.id, id)).limit(1);

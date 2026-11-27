@@ -6,6 +6,7 @@
 import bcrypt from "bcryptjs";
 import mysql from "mysql2/promise";
 import { validarSenha } from "../src/lib/seguranca";
+import { configBanco } from "../src/lib/conexao";
 
 const [emailBruto, nome, senha] = process.argv.slice(2);
 const email = (emailBruto ?? "").trim().toLowerCase();
@@ -19,7 +20,7 @@ if (fraca) {
   process.exit(1);
 }
 
-const conn = await mysql.createConnection(process.env.DATABASE_URL!);
+const conn = await mysql.createConnection(configBanco());
 const hash = await bcrypt.hash(senha, 12);
 await conn.execute(
   `INSERT INTO admins (nome, email, senha_hash, papel) VALUES (?, ?, ?, 'admin')

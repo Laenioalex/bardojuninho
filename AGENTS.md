@@ -6,7 +6,7 @@
 - **Toda server action do admin** começa com `await exigirAdmin()`. Ações de acessos e configurações usam `exigirAdmin("admin")`.
 - **Formulários do admin** usam `FormAcao` (`src/components/admin/form-acao.tsx`), que mantém os campos preenchidos quando há erro.
 - **Imagens** (fotos e escudos) são reduzidas no navegador e guardadas na tabela `imagens`. Trocar uma imagem cria um registro novo, o que permite cache eterno em `/img/[id]`.
-- **Mudou o schema?** Rode `npm run db:generate` (gera o SQL em `drizzle/`), **revise o arquivo** e aplique com `npm run db:migrar`. **Nunca use `drizzle-kit push`**: ele lê errado o esquema do MariaDB e tenta esvaziar as tabelas. O `db:migrar` recusa TRUNCATE/DROP/DELETE.
+- **Mudou o schema?** Rode `npm run db:generate` (gera o SQL em `drizzle/`), **revise o arquivo** e aplique com `npm run db:migrar` (que também atualiza `src/lib/migracoes-geradas.ts`; o site aplica as migrações sozinho ao iniciar, via `src/instrumentation.ts`). **Nunca use `drizzle-kit push`**: ele lê errado o esquema do MariaDB e tenta esvaziar as tabelas. O `db:migrar` recusa TRUNCATE/DROP/DELETE.
 - **Financeiro** é só para o papel `admin` (`exigirAdmin("admin")`). Valores sempre em centavos (inteiros), com regras puras em `src/lib/financeiro.ts`.
 - **Dados fictícios** só via `scripts/seed-demo.ts`, e nunca em produção.
 - **Estrutura:** o site do bar fica em `src/app/(bar)` (rota `/`), o do time em `src/app/(time)` (rotas `/time/...` e `/confirmar`). Links antigos (`/jogos`, `/elenco`...) redirecionam em `next.config.ts`. Papéis: `admin` (tudo), `bar` (só o bar: `exigirAdmin("bar")`) e `editor` (só o time: `exigirAdmin("editor")`, aplicado no layout de `admin/(painel)/(time)` e em cada ação). O admin geral sempre passa.

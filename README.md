@@ -12,13 +12,12 @@ Requisitos: Node 20.9+ e Docker.
 
 ```bash
 npm install
-cp .env.example .env              # gere um SESSION_SECRET (veja o comentário no arquivo)
+cp .env.example .env              # já vem pronto para o banco local
 npm run db:up                     # sobe o MariaDB local na porta 3308
-npm run db:migrar                 # cria as tabelas (aplica drizzle/*.sql)
+npm run db:migrar                 # cria as tabelas (o site também faz isso sozinho ao iniciar)
 npm run admin:create -- voce@email.com "Seu Nome" "uma-senha-forte"
 npm run db:seed                   # OPCIONAL: jogos e jogadores fictícios
 npm run db:seed-financeiro        # OPCIONAL: caixa e mensalidades fictícios
-npm run cardapio:inicial          # cria as categorias do cardápio (Espetipão, Espetinho, Porções, Janta, Hambúrguer, Bebidas)
 npm run dev                       # http://localhost:3000  ·  admin em /admin
 ```
 
@@ -44,34 +43,30 @@ Verificações: `npm test` (estatísticas, financeiro e horários do bar), `npm 
 
 As estatísticas ficam em `src/lib/stats.ts`. São funções puras e testadas, e tudo é derivado das súmulas: nada é digitado duas vezes.
 
-## Publicar na Hostinger (plano Business, Node.js)
+## Publicar na Hostinger (plano Business)
 
-Um único app serve tudo: o bar em `/`, o time em `/time` e o painel em `/admin`. **Não precisa de subdomínio.**
+Um único site serve tudo: o bar em `/`, o time em `/time` e o painel em `/admin`. Não precisa de subdomínio.
+**O site prepara o banco sozinho** na primeira vez que liga (tabelas, categorias do cardápio e o seu acesso de administrador).
 
-1. **Banco:** hPanel → Bancos de dados → MySQL. Crie o banco e o usuário (senha forte). Anote host, nome, usuário e senha.
-2. **Código no GitHub:** suba esta branch para um repositório **privado**.
-3. **App:** hPanel → Websites → Adicionar site → **Node.js web app** → GitHub → escolha o repositório e o domínio `bardojuninho.com.br`.
-   Configurações detectadas: tipo `next`, build `npm run build`, saída `.next`, Node 22 ou 24.
-4. **Variáveis de ambiente** (na etapa de revisão):
-   - `DATABASE_URL=mysql://USUARIO:SENHA@HOST:3306/BANCO`
-   - `SESSION_SECRET=` um segredo novo (gere com `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`)
-   - `SITE_URL=https://bardojuninho.com.br`
-5. **SSL:** ative o certificado gratuito e “Forçar HTTPS”.
-6. **Criar as tabelas e o primeiro acesso** (uma vez só). Pelo seu PC: hPanel → Bancos de dados → **MySQL remoto** → libere o seu IP. Depois, num terminal na pasta do projeto, use a `DATABASE_URL` de produção só nestes comandos:
-   ```bash
-   DATABASE_URL="mysql://USUARIO:SENHA@HOST_REMOTO:3306/BANCO" npx tsx scripts/migrar.ts
-   DATABASE_URL="mysql://USUARIO:SENHA@HOST_REMOTO:3306/BANCO" npx tsx scripts/cardapio-inicial.ts
-   DATABASE_URL="mysql://USUARIO:SENHA@HOST_REMOTO:3306/BANCO" npx tsx scripts/create-admin.ts seu@email.com "Seu Nome" "uma-frase-forte-aqui"
-   ```
-   Depois, remova o seu IP do MySQL remoto.
-7. **Primeiro acesso:** entre em `https://bardojuninho.com.br/admin` com o e-mail e a senha do passo 6. Em **Configurações → Quem pode administrar**, crie o acesso **Administrador do bar** para o Juninho (ele troca a senha no primeiro login).
-8. **Backup:** confira se o backup automático do banco está ativado.
+1. **Criar o banco:** hPanel → **Bancos de dados** → **Gerenciamento** → preencha nome do banco, usuário e senha → **Criar**. Anote os 4 dados que aparecem (host, nome do banco, usuário, senha).
+2. **Criar o site:** hPanel → **Websites** → **Adicionar site** → **Node.js web app** → **GitHub** → repositório `bardojuninho`, branch `main`, domínio `bardojuninho.com.br`. Aceite as configurações que ela sugerir (Next.js).
+3. **Variáveis de ambiente** (na tela de revisão), 6 campos:
 
-> Nunca rode os scripts de demonstração (`db:seed`, `db:seed-financeiro`) em produção. Eles são bloqueados quando `NODE_ENV=production`.
+   | Nome | Valor |
+   |---|---|
+   | `DB_HOST` | o host do banco (no hPanel; normalmente `localhost`) |
+   | `DB_NAME` | nome do banco |
+   | `DB_USER` | usuário do banco |
+   | `DB_PASSWORD` | senha do banco |
+   | `ADMIN_EMAIL` | o seu e-mail (vira o login do painel) |
+   | `ADMIN_SENHA` | uma senha forte, com 10+ caracteres e sem o seu e-mail |
 
-## Versão anterior
+4. **Implantar** e ativar o **SSL gratuito** do domínio.
+5. **Primeiro acesso:** entre em `https://bardojuninho.com.br/admin` com `ADMIN_EMAIL` e `ADMIN_SENHA`. Depois, por segurança, **apague a variável `ADMIN_SENHA`** na Hostinger (o acesso já foi criado).
+6. Em **Configurações → Quem pode administrar**, crie o acesso **Administrador do bar** para o Juninho.
 
-O código feito antes desta reconstrução está guardado na branch `arquivo-gpt`.
+Se algo não funcionar, veja o log do app no hPanel: as linhas `[inicialização]` dizem o que foi feito ou o que falta (ex.: senha recusada).
+Atualizações: é só enviar para a branch `main` do GitHub; a Hostinger reimplanta e o site aplica sozinho as mudanças no banco.
 
 ## Quem acessa o quê
 
@@ -95,8 +90,8 @@ O que o sistema já faz:
 - Banco protegido contra SQL injection (consultas parametrizadas) e páginas protegidas contra injeção de código (React escapa os textos; o estatuto não aceita HTML).
 
 O que fazer ao publicar na Hostinger:
-1. Ativar o **SSL gratuito** e forçar HTTPS no hPanel; usar `SITE_URL=https://...`.
-2. Gerar um **`SESSION_SECRET` novo** e longo (nunca reutilizar o de desenvolvimento).
+1. Ativar o **SSL gratuito** e forçar HTTPS no hPanel.
+2. O segredo das sessões é gerado sozinho e guardado no banco (ou defina `SESSION_SECRET`, se preferir).
 3. Usar **senhas fortes** para o banco e para cada admin; um acesso por pessoa (nada de senha compartilhada).
 4. Manter o **backup automático** do banco ativado.
 5. Rodar `npm audit` de vez em quando e atualizar as dependências.

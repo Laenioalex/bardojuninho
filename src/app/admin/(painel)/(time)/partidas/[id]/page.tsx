@@ -1,3 +1,4 @@
+import { urlDoSite } from "@/lib/site";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { eq } from "drizzle-orm";
@@ -38,7 +39,7 @@ export default async function PartidaAdmin({ params, searchParams }: Props) {
   const passou = minutosAte(p.dataHora) < 0;
   const padrao = p.status === "finalizada" || (passou && p.status === "agendada") ? "sumula" : "convocacao";
   const aba = ["dados", "convocacao", "sumula"].includes(sp.aba ?? "") ? sp.aba! : padrao;
-  const siteUrl = (process.env.SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
+  const siteUrl = urlDoSite();
 
   // jogadores suspensos para este jogo (considera só jogos anteriores)
   const anteriores = base.partidas.filter((x) => x.dataHora < p.dataHora);
